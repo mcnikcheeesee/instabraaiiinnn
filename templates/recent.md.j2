@@ -1,0 +1,9 @@
+# Recent
+
+```dataview
+TABLE topic AS Topic, creator AS Creator, subject AS Subject, status AS Status, needs_dm AS "Needs DM"
+FROM "Categories"
+WHERE shortcode
+SORT file.mtime DESC
+LIMIT 20
+```

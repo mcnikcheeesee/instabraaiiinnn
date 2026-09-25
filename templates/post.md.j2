@@ -1,0 +1,89 @@
+---
+topic: {{ topic | tojson }}
+creator: {{ creator | tojson }}
+source_url: {{ source_url | tojson }}
+shortcode: {{ shortcode | tojson }}
+media_type: {{ media_type | tojson }}
+category: {{ (category or subject or "General") | tojson }}
+{% if subcategory %}
+subcategory: {{ subcategory | tojson }}
+{% endif %}
+subject: {{ (category or subject or "General") | tojson }}
+needs_dm: {{ needs_dm | tojson }}
+comment_keyword: {{ comment_keyword | tojson }}
+status: {{ status | tojson }}
+created: {{ created | tojson }}
+updated: {{ updated | tojson }}
+tags:
+  - instaflow
+  - {{ (category or subject or "General") | tojson }}
+{% if subcategory %}
+  - {{ subcategory | tojson }}
+{% endif %}
+{% for t in tags or [] %}
+  - {{ t | tojson }}
+{% endfor %}
+---
+
+# {{ topic }}
+
+> **Group:** [[{{ category }}]]{% if subcategory %} / [[{{ subcategory }}]]{% endif %} | **Creator:** [@{{ creator }}]({{ source_url }})
+
+
+{% if caption %}
+## Caption
+
+{{ caption }}
+{% endif %}
+
+## What was said
+
+{{ summary or "_No summary._" }}
+
+{% if claims %}
+### Claims
+
+{% for claim in claims %}
+- {{ claim }}
+{% endfor %}
+{% endif %}
+
+## Resources
+
+{% if resources %}
+{% for item in resources %}
+- {{ item.kind }}: {% if item.url %}[{{ item.name }}]({{ item.url }}){% else %}{{ item.name }}{% endif %}
+
+{% endfor %}
+{% else %}
+_None captured yet._
+{% endif %}
+
+{% if needs_dm %}
+## Waiting on a DM
+
+{% if dm_promise %}
+> **What you will get in DM:** {{ dm_promise }}
+
+{% endif %}
+Comment **{{ comment_keyword or "the keyword shown in the reel" }}** on the post, then paste the response you get in your DMs back into this note:
+
+```
+instaflow dm {{ shortcode }}
+```
+{% endif %}
+
+{% if dm_text %}
+## DM
+
+{{ dm_text }}
+{% endif %}
+
+{% if attachments %}
+## Media
+
+{% for attachment in attachments %}
+![[{{ attachment }}]]
+{% endfor %}
+{% endif %}
+

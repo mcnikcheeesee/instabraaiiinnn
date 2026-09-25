@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes — InstaFlow</title>
+  <style>
+    body { margin: 0; font-family: Georgia, serif; background: #f4f1ea; color: #1c1915; }
+    main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    a { color: inherit; }
+    li { margin: 0.6rem 0; }
+    .meta { color: #5c564c; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="/">Back</a></p>
+    <h1>Notes</h1>
+    {% if notes %}
+      <ul>
+      {% for note in notes %}
+        <li>
+          <strong>{{ note.topic or note.shortcode }}</strong>
+          <div class="meta">{{ note.creator or "unknown" }} · {{ note.subject or "General" }} · {{ note.status or "saved" }}{% if note.needs_dm %} · waiting on DM{% endif %}</div>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p>No notes under Categories yet.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

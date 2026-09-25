@@ -1,0 +1,9 @@
+# By Author
+
+```dataview
+TABLE rows.file.link AS Note, rows.topic AS Topic, rows.subject AS Subject, rows.media_type AS Type
+FROM "Categories"
+WHERE shortcode
+GROUP BY creator
+SORT creator ASC
+```

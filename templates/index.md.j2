@@ -1,0 +1,9 @@
+# InstaBrain Index
+ 
+All saved Instagram reels, posts, and carousels.
+
+```dataview
+TABLE topic AS "Topic", creator AS "Creator", category AS "Category", subcategory AS "Subgroup", status AS "Status"
+WHERE shortcode
+SORT file.mtime DESC
+```

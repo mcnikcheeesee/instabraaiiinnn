@@ -1,0 +1,9 @@
+# By Subject
+
+```dataview
+TABLE rows.file.link AS Note, rows.topic AS Topic, rows.creator AS Creator, rows.status AS Status
+FROM "Categories"
+WHERE shortcode
+GROUP BY subject
+SORT subject ASC
+```

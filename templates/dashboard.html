@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InstaFlow · Brain Dashboard</title>
+  <meta name="description" content="Personal Instagram Reel knowledge pipeline directly connected to Obsidian.">
+  <style>
+    :root {
+      --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --bg-base: #000000;
+      --bg-surface: #0a0b0e;
+      --bg-card-shell: rgba(255, 255, 255, 0.04);
+      --bg-card-inner: #121316;
+      --border-outer: rgba(255, 255, 255, 0.08);
+      --border-inner: rgba(255, 255, 255, 0.06);
+      --border-specular: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --text-primary: #f5f5f7;
+      --text-secondary: #86868b;
+      --text-tertiary: #545458;
+      --apple-blue: #0071e3;
+      --apple-blue-hover: #2997ff;
+      --apple-mint: #30d158;
+      --apple-amber: #ff9f0a;
+      --apple-red: #ff453a;
+      --radius-outer: 22px;
+      --radius-inner: 16px;
+      --radius-pill: 9999px;
+      --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-system);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 6rem;
+    }
+
+    /* Ambient Subtle Background */
+    .ambient-glow {
+      position: fixed;
+      top: -20vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 450px;
+      background: radial-gradient(circle, rgba(0, 113, 227, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+
+    /* Header & Bar */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.25rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-outer);
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1c1c1e 0%, #2c2c2e 100%);
+      border: 1px solid var(--border-outer);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand-icon svg { width: 20px; height: 20px; fill: var(--text-primary); }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .obsidian-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.9rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-outer);
+      border-radius: var(--radius-pill);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      text-decoration: none;
+      transition: all 0.2s var(--ease-apple);
+    }
+
+    .obsidian-pill:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--apple-mint);
+      box-shadow: 0 0 8px rgba(48, 209, 88, 0.6);
+    }
+
+    /* Navigation Segments */
+    .segmented-nav-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .segmented-nav {
+      display: inline-flex;
+      background: rgba(22, 22, 24, 0.85);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-outer);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-system);
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 0.55rem 1.25rem;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.25s var(--ease-apple);
+    }
+
+    .nav-btn:hover { color: var(--text-primary); }
+
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border-radius: var(--radius-pill);
+      background: var(--apple-amber);
+      color: #000;
+      line-height: 1;
+    }
+
+    /* Views */
+    .tab-view { display: none; animation: fadeIn 0.35s var(--ease-apple); }
+    .tab-view.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Double Bezel Card */
+    .double-bezel {
+      background: var(--bg-card-shell);
+      border: 1px solid var(--border-outer);
+      border-radius: var(--radius-outer);
+      padding: 6px;
+      margin-bottom: 2rem;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .bezel-core {
+      background: var(--bg-card-inner);
+      border-radius: var(--radius-inner);
+      border: 1px solid var(--border-inner);
+      box-shadow: var(--border-specular);
+      padding: 1.75rem;
+    }
+
+    /* Hero Headline */
+    .view-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--apple-blue-hover);
+      margin-bottom: 0.35rem;
+    }
+
+    .view-title {
+      font-size: 1.65rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .view-desc {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      max-width: 60ch;
+    }
+
+    /* Search & Inputs */
+    .search-bar-wrap {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .input-field {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-outer);
+      border-radius: 12px;
+      padding: 0.85rem 1.15rem;
+      color: var(--text-primary);
+      font-family: var(--font-system);
+      font-size: 0.95rem;
+      outline: none;
+      transition: all 0.2s var(--ease-apple);
+    }
+
+    .input-field:focus {
+      border-color: var(--apple-blue);
+      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.25);
+      background: rgba(0, 0, 0, 0.6);
+    }
+
+    .btn-apple-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: var(--apple-blue);
+      color: #ffffff;
+      font-family: var(--font-system);
+      font-weight: 500;
+      font-size: 0.92rem;
+      padding: 0.85rem 1.5rem;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-apple);
+      white-space: nowrap;
+    }
+
+    .btn-apple-primary:hover {
+      background: var(--apple-blue-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-apple-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-apple-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-family: var(--font-system);
+      font-weight: 500;
+      font-size: 0.85rem;
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-outer);
+      cursor: pointer;
+      transition: all 0.2s var(--ease-apple);
+      text-decoration: none;
+    }
+
+    .btn-apple-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-apple-danger {
+      background: rgba(255, 69, 58, 0.1);
+      color: var(--apple-red);
+      border: 1px solid rgba(255, 69, 58, 0.2);
+      font-family: var(--font-system);
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 0.6rem 0.9rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-apple);
+    }
+
+    .btn-apple-danger:hover {
+      background: rgba(255, 69, 58, 0.2);
+      border-color: var(--apple-red);
+    }
+
+    /* AI Response Card */
+    .ai-result-box {
+      display: none;
+      margin-top: 1.5rem;
+      background: rgba(0, 113, 227, 0.04);
+      border: 1px solid rgba(0, 113, 227, 0.2);
+      border-radius: var(--radius-inner);
+      padding: 1.5rem;
+    }
+
+    .ai-answer-content {
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      line-height: 1.65;
+      margin-bottom: 1.5rem;
+    }
+
+    .ai-answer-content h2, .ai-answer-content h3 {
+      margin-top: 1rem;
+      margin-bottom: 0.5rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .ai-answer-content ul, .ai-answer-content ol {
+      margin-left: 1.25rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .ai-answer-content li { margin-bottom: 0.25rem; }
+
+    .sources-heading {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+    }
+
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .source-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-inner);
+      border-radius: 10px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .source-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .source-meta {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    /* DM Items Grid */
+    .dm-grid {
+      display: grid;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .dm-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-outer);
+      border-radius: var(--radius-inner);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: border-color 0.2s var(--ease-apple);
+    }
+
+    .dm-card:hover {
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .dm-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .dm-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .dm-creator {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .keyword-pill {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(255, 159, 10, 0.12);
+      color: var(--apple-amber);
+      border: 1px solid rgba(255, 159, 10, 0.25);
+      padding: 0.25rem 0.65rem;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+
+    .dm-promise-banner {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--apple-amber);
+      padding: 0.65rem 0.9rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    .dm-actions-row {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .dm-form-drawer {
+      display: none;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border-inner);
+    }
+
+    .dm-form-drawer.open { display: block; }
+
+    /* Bulk Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-inner);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s var(--ease-apple);
+      background: rgba(0, 0, 0, 0.2);
+      margin-bottom: 1.5rem;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--apple-blue);
+      background: rgba(0, 113, 227, 0.05);
+    }
+
+    .dropzone-icon {
+      margin-bottom: 0.75rem;
+    }
+
+    .dropzone-icon svg {
+      width: 36px;
+      height: 36px;
+      fill: var(--text-secondary);
+    }
+
+    .dropzone-title {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .dropzone-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* Progress bar */
+    .progress-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--apple-blue), var(--apple-mint));
+      border-radius: var(--radius-pill);
+      transition: width 0.3s var(--ease-apple);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: rgba(22, 22, 24, 0.95);
+      border: 1px solid var(--border-outer);
+      border-radius: 12px;
+      padding: 0.85rem 1.25rem;
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s var(--ease-apple);
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Empty state */
+    .empty-state {
+      padding: 3rem 1.5rem;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .empty-state-icon { margin-bottom: 0.75rem; }
+    .empty-state-icon svg { width: 36px; height: 36px; fill: var(--text-tertiary); }
+    .empty-state-title { font-size: 0.95rem; font-weight: 500; color: var(--text-primary); margin-bottom: 0.25rem; }
+    .empty-state-desc { font-size: 0.82rem; }
+
+    /* Hidden legacy form compatibility */
+    .sr-only-test-compat {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-glow"></div>
+
+  <div class="app-shell">
+    <header>
+      <a href="/" class="brand-mark">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
+        </div>
+        <div>
+          <div class="brand-title">InstaFlow</div>
+          <div class="brand-subtitle">Obsidian Neural Link</div>
+        </div>
+      </a>
+      <div class="header-actions">
+        <a id="obsidianVaultLink" href="obsidian://open" class="obsidian-pill" title="Click to open InstaBrain directly in Obsidian">
+          <span class="status-dot"></span>
+          <span id="vaultPillText">Obsidian · InstaBrain</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- Navigation Segments -->
+    <div class="segmented-nav-wrap">
+      <nav class="segmented-nav" aria-label="Main Tabs">
+        <button type="button" class="nav-btn active" onclick="switchTab('search')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Ask My Brain
+        </button>
+        <button type="button" class="nav-btn" onclick="switchTab('dms')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          DM Inbox
+          <span id="dmCountBadge" class="badge-count" style="display: none;">0</span>
+        </button>
+        <button type="button" class="nav-btn" onclick="switchTab('bulk')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Bulk Import
+        </button>
+        <button type="button" class="nav-btn" onclick="switchTab('quick')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Quick Save
+        </button>
+      </nav>
+    </div>
+
+    <!-- 1. ASK MY BRAIN TAB -->
+    <section id="tab-search" class="tab-view active">
+      <div class="double-bezel">
+        <div class="bezel-core">
+          <div class="view-header">
+            <span class="eyebrow">Neural Search</span>
+            <h1 class="view-title">Ask your Obsidian brain.</h1>
+            <p class="view-desc">Search anything across your saved Reels, libraries, tools, travel spots, and recipes. Synthesized answers citing your notes.</p>
+          </div>
+
+          <form id="searchForm" onsubmit="handleSearch(event)" class="search-bar-wrap">
+            <input id="searchQuery" type="text" class="input-field" placeholder="e.g. What web libraries did I save for Claude Code? or Best food in Goa" required autocomplete="off">
+            <button id="searchSubmitBtn" type="submit" class="btn-apple-primary">
+              <span id="searchBtnText">Ask Brain</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </form>
+
+          <div id="aiResultBox" class="ai-result-box">
+            <div id="aiAnswerContent" class="ai-answer-content"></div>
+            <div class="sources-heading">Sourced Notes in Your Vault</div>
+            <div id="sourcesGrid" class="sources-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. DM INBOX TAB -->
+    <section id="tab-dms" class="tab-view">
+      <div class="double-bezel">
+        <div class="bezel-core">
+          <div class="view-header">
+            <span class="eyebrow">Action Delivery</span>
+            <h2 class="view-title">Waiting on DMs</h2>
+            <p class="view-desc">Reels that ask you to comment for a link or guide. Upload the DM response here or cancel tracking.</p>
+          </div>
+
+          <div id="dmsContainer" class="dm-grid">
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
+              </div>
+              <div class="empty-state-title">Inbox Zero</div>
+              <div class="empty-state-desc">All saved reels are complete. No pending comment-for-DM deliveries.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BULK IMPORT TAB -->
+    <section id="tab-bulk" class="tab-view">
+      <div class="double-bezel">
+        <div class="bezel-core">
+          <div class="view-header">
+            <span class="eyebrow">Bulk Ingestion</span>
+            <h2 class="view-title">Import Instagram Saved Data</h2>
+            <p class="view-desc">Drop your official Instagram export (<code>saved_posts.html</code>, <code>saved_posts.json</code>, or <code>.zip</code>), or paste multiple URLs.</p>
+          </div>
+
+          <!-- Drag and drop zone -->
+          <div id="dropzone" class="dropzone" onclick="document.getElementById('bulkFileInput').click()">
+            <input type="file" id="bulkFileInput" style="display: none;" accept=".html,.json,.zip,.txt" onchange="handleFileSelected(event)">
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+            </div>
+            <div id="dropzoneText" class="dropzone-title">Drop your Instagram export file here</div>
+            <div class="dropzone-sub">Supports <code>saved_posts.html</code>, <code>saved_posts.json</code>, or ZIP archive</div>
+          </div>
+
+          <div style="margin-bottom: 1rem; text-align: center; color: var(--text-tertiary); font-size: 0.8rem;">— OR PASTE MULTIPLE REEL URLS —</div>
+
+          <form id="bulkForm" onsubmit="handleBulkSubmit(event)">
+            <textarea id="bulkUrls" class="input-field" rows="4" style="width: 100%; margin-bottom: 1rem; resize: vertical;" placeholder="https://www.instagram.com/reel/C3abc123/&#10;https://www.instagram.com/p/D4def456/"></textarea>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <button id="bulkSubmitBtn" type="submit" class="btn-apple-primary">Start Ingestion Queue</button>
+              <button id="bulkStopBtn" type="button" class="btn-apple-danger" style="display: none;" onclick="stopBulkJob()">Stop Queue</button>
+            </div>
+          </form>
+
+          <div id="bulkStatusPanel" style="display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-inner);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <div id="bulkStatusTitle" style="font-weight: 600; font-size: 0.95rem;">Ingestion in progress...</div>
+              <div id="bulkEtaText" style="font-size: 0.8rem; color: var(--text-secondary); font-family: var(--font-mono);">ETA: calculating...</div>
+            </div>
+            <div class="progress-bar-wrap">
+              <div id="bulkProgressBar" class="progress-bar-fill"></div>
+            </div>
+            <div id="bulkStatsCount" style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem;">Processed 0 of 0</div>
+            <div id="bulkLogList" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 200px; overflow-y: auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. QUICK SAVE TAB -->
+    <section id="tab-quick" class="tab-view">
+      <div class="double-bezel">
+        <div class="bezel-core">
+          <div class="view-header">
+            <span class="eyebrow">Instant Note</span>
+            <h2 class="view-title">Quick Save a Single Reel</h2>
+            <p class="view-desc">Paste an Instagram link. Automatically downloads media, enriches with Gemini, purges video bytes, and writes to Obsidian.</p>
+          </div>
+
+          <form id="singleSaveForm" onsubmit="handleSingleSave(event)" class="search-bar-wrap">
+            <label for="url" class="sr-only-test-compat">Instagram URL</label>
+            <input id="url" name="url" type="url" class="input-field" placeholder="https://www.instagram.com/reel/..." required autocomplete="off">
+            <button id="singleSaveBtn" type="submit" class="btn-apple-primary">
+              <span id="saveBtnText">Save to Vault</span>
+            </button>
+          </form>
+
+          <div id="singleSaveResult" style="display: none; margin-top: 1rem; padding: 1rem; border-radius: 12px; font-size: 0.9rem;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+      <span id="toastIcon"></span>
+      <span id="toastMsg">Action completed</span>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let currentTab = 'search';
+    let bulkInterval = null;
+    let selectedBulkFile = null;
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchStats();
+      fetchDms();
+      pollBulkStatus();
+    });
+
+    // Segmented Navigation
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+
+      const targetView = document.getElementById(`tab-${tabId}`);
+      if (targetView) targetView.classList.add('active');
+
+      const btnIndex = ['search', 'dms', 'bulk', 'quick'].indexOf(tabId);
+      const buttons = document.querySelectorAll('.segmented-nav .nav-btn');
+      if (buttons[btnIndex]) buttons[btnIndex].classList.add('active');
+
+      if (tabId === 'dms') fetchDms();
+      if (tabId === 'bulk') pollBulkStatus();
+    }
+
+    // Vault Stats
+    async function fetchStats() {
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const data = await res.json();
+        const linkEl = document.getElementById('obsidianVaultLink');
+        const textEl = document.getElementById('vaultPillText');
+        if (data.vault_name && textEl) {
+          textEl.textContent = `Obsidian · ${data.vault_name}`;
+        }
+        if (data.obsidian_vault_uri && linkEl) {
+          linkEl.href = data.obsidian_vault_uri;
+        }
+        if (data.pending_dms > 0) {
+          const badge = document.getElementById('dmCountBadge');
+          badge.textContent = data.pending_dms;
+          badge.style.display = 'inline-flex';
+        }
+      } catch (e) {
+        console.warn('Failed to load stats', e);
+      }
+    }
+
+    // Ask My Brain (Search)
+    async function handleSearch(e) {
+      e.preventDefault();
+      const query = document.getElementById('searchQuery').value.trim();
+      if (!query) return;
+
+      const btn = document.getElementById('searchSubmitBtn');
+      const btnText = document.getElementById('searchBtnText');
+      const resultBox = document.getElementById('aiResultBox');
+      const contentEl = document.getElementById('aiAnswerContent');
+      const sourcesEl = document.getElementById('sourcesGrid');
+
+      btn.disabled = true;
+      btnText.textContent = 'Thinking...';
+
+      try {
+        const res = await fetch('/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Search failed');
+
+        contentEl.innerHTML = renderMarkdown(data.answer);
+        sourcesEl.innerHTML = '';
+
+        if (data.sources && data.sources.length > 0) {
+          data.sources.forEach(src => {
+            const card = document.createElement('div');
+            card.className = 'source-card';
+            card.innerHTML = `
+              <div>
+                <div class="source-title">${escapeHtml(src.title || src.shortcode)}</div>
+                <div class="source-meta">
+                  <span>${escapeHtml(src.category || 'General')}</span>
+                  ${src.creator ? `<span>· @${escapeHtml(src.creator)}</span>` : ''}
+                </div>
+              </div>
+              <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                <a href="${src.obsidian_uri}" class="btn-apple-secondary" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;">
+                  Open in Obsidian ↗
+                </a>
+              </div>
+            `;
+            sourcesEl.appendChild(card);
+          });
+          document.querySelector('.sources-heading').style.display = 'block';
+        } else {
+          document.querySelector('.sources-heading').style.display = 'none';
+        }
+
+        resultBox.style.display = 'block';
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = 'Ask Brain';
+      }
+    }
+
+    // DM Inbox & Manager
+    async function fetchDms() {
+      const container = document.getElementById('dmsContainer');
+      const badge = document.getElementById('dmCountBadge');
+      try {
+        const res = await fetch('/api/dms');
+        const data = await res.json();
+        const items = data.items || [];
+
+        if (items.length === 0) {
+          badge.style.display = 'none';
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">
+                <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
+              </div>
+              <div class="empty-state-title">Inbox Zero</div>
+              <div class="empty-state-desc">All saved reels are complete. No pending comment-for-DM deliveries.</div>
+            </div>
+          `;
+          return;
+        }
+
+        badge.textContent = items.length;
+        badge.style.display = 'inline-flex';
+
+        container.innerHTML = items.map(item => `
+          <div class="dm-card" id="dm-card-${item.shortcode}">
+            <div class="dm-header">
+              <div>
+                <div class="dm-title">${escapeHtml(item.title || item.shortcode)}</div>
+                <div class="dm-creator">Saved from @${escapeHtml(item.creator || 'creator')} · ${escapeHtml(item.category || 'General')}</div>
+              </div>
+              <span class="keyword-pill">Comment "${escapeHtml(item.comment_keyword || 'KEYWORD')}"</span>
+            </div>
+
+            ${item.dm_promise ? `
+              <div class="dm-promise-banner">
+                <strong>What creator promises in DM:</strong> ${escapeHtml(item.dm_promise)}
+              </div>
+            ` : ''}
+
+            <div class="dm-actions-row">
+              <button type="button" class="btn-apple-primary" style="font-size: 0.82rem; padding: 0.5rem 0.9rem;" onclick="toggleDmDrawer('${item.shortcode}')">
+                Deliver DM Response ↓
+              </button>
+              <a href="${item.obsidian_uri}" class="btn-apple-secondary" style="font-size: 0.82rem; padding: 0.5rem 0.9rem;">
+                Open Note in Obsidian ↗
+              </a>
+              <button type="button" class="btn-apple-danger" onclick="dismissDm('${item.shortcode}')">
+                Cancel / Drop Reel
+              </button>
+            </div>
+
+            <!-- Inline Resolve Drawer -->
+            <div id="drawer-${item.shortcode}" class="dm-form-drawer">
+              <form onsubmit="submitDmResolution(event, '${item.shortcode}')" style="display: grid; gap: 0.75rem;">
+                <div>
+                  <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Paste DM Text or Link:</label>
+                  <textarea id="text-${item.shortcode}" class="input-field" rows="2" style="width: 100%;" placeholder="Paste the GitHub link, URL, or message sent in DM..."></textarea>
+                </div>
+                <div>
+                  <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Or Upload Screenshot (AI will extract text/links):</label>
+                  <input type="file" id="file-${item.shortcode}" class="input-field" accept="image/*,.pdf" style="padding: 0.45rem;">
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                  <button type="button" class="btn-apple-secondary" onclick="toggleDmDrawer('${item.shortcode}')">Cancel</button>
+                  <button type="submit" class="btn-apple-primary" style="padding: 0.5rem 1rem;">Complete Note</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Error fetching DMs', err);
+      }
+    }
+
+    function toggleDmDrawer(shortcode) {
+      const drawer = document.getElementById(`drawer-${shortcode}`);
+      if (drawer) drawer.classList.toggle('open');
+    }
+
+    async function submitDmResolution(e, shortcode) {
+      e.preventDefault();
+      const textVal = document.getElementById(`text-${shortcode}`).value.trim();
+      const fileInput = document.getElementById(`file-${shortcode}`);
+      const file = fileInput.files[0];
+
+      if (!textVal && !file) {
+        showToast('Please paste DM text or select a screenshot', 'error');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('shortcode', shortcode);
+      if (textVal) formData.append('text', textVal);
+      if (file) formData.append('file', file);
+
+      try {
+        const res = await fetch('/api/dms/resolve', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to merge DM');
+
+        showToast(data.message || 'Note updated successfully!', 'success');
+        fetchDms();
+        fetchStats();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function dismissDm(shortcode) {
+      if (!confirm('Drop DM tracking for this reel? The note will remain in your vault marked complete.')) return;
+      try {
+        const res = await fetch('/api/dms/dismiss', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shortcode }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to dismiss');
+        showToast('Dropped DM tracking', 'success');
+        fetchDms();
+        fetchStats();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // Bulk Ingestion
+    function handleFileSelected(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedBulkFile = file;
+      document.getElementById('dropzoneText').textContent = `Ready: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+    }
+
+    // Drag and drop events
+    const dropzone = document.getElementById('dropzone');
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        selectedBulkFile = e.dataTransfer.files[0];
+        document.getElementById('dropzoneText').textContent = `Ready: ${selectedBulkFile.name} (${Math.round(selectedBulkFile.size / 1024)} KB)`;
+      }
+    });
+
+    async function handleBulkSubmit(e) {
+      e.preventDefault();
+      const urlsText = document.getElementById('bulkUrls').value.trim();
+      if (!selectedBulkFile && !urlsText) {
+        showToast('Please select an export file or paste URLs', 'error');
+        return;
+      }
+
+      const formData = new FormData();
+      if (selectedBulkFile) formData.append('file', selectedBulkFile);
+      if (urlsText) formData.append('urls', urlsText);
+
+      const btn = document.getElementById('bulkSubmitBtn');
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/bulk', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to start bulk import');
+
+        showToast(`Queued ${data.total} reels for background import`, 'success');
+        document.getElementById('bulkUrls').value = '';
+        selectedBulkFile = null;
+        document.getElementById('dropzoneText').textContent = 'Drop your Instagram export file here';
+        pollBulkStatus();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function pollBulkStatus() {
+      try {
+        const res = await fetch('/api/bulk/status');
+        const data = await res.json();
+        const panel = document.getElementById('bulkStatusPanel');
+        const stopBtn = document.getElementById('bulkStopBtn');
+        const submitBtn = document.getElementById('bulkSubmitBtn');
+
+        if (!data.is_running && data.total === 0) {
+          panel.style.display = 'none';
+          stopBtn.style.display = 'none';
+          submitBtn.style.display = 'inline-flex';
+          return;
+        }
+
+        panel.style.display = 'block';
+        const percent = data.progress_percent || 0;
+        document.getElementById('bulkProgressBar').style.width = `${percent}%`;
+        document.getElementById('bulkStatsCount').textContent = `Processed ${data.processed} of ${data.total} (${data.success} saved, ${data.already_saved} existing, ${data.failed} failed)`;
+
+        if (data.is_running) {
+          submitBtn.style.display = 'none';
+          stopBtn.style.display = 'inline-flex';
+          document.getElementById('bulkStatusTitle').textContent = `Processing: ${data.current_title || 'Downloading media...'}`;
+          document.getElementById('bulkEtaText').textContent = data.eta_seconds > 0 ? `ETA: ~${Math.ceil(data.eta_seconds / 60)} min` : 'Finalizing...';
+          if (!bulkInterval) bulkInterval = setInterval(pollBulkStatus, 2000);
+        } else {
+          submitBtn.style.display = 'inline-flex';
+          stopBtn.style.display = 'none';
+          document.getElementById('bulkStatusTitle').textContent = 'Bulk Ingestion Finished';
+          document.getElementById('bulkEtaText').textContent = 'Complete';
+          if (bulkInterval) {
+            clearInterval(bulkInterval);
+            bulkInterval = null;
+          }
+          fetchStats();
+        }
+
+        const logList = document.getElementById('bulkLogList');
+        logList.innerHTML = (data.items || []).slice().reverse().map(item => `
+          <div style="font-size: 0.78rem; display: flex; justify-content: space-between; padding: 0.25rem 0.5rem; background: rgba(255,255,255,0.02); border-radius: 6px;">
+            <span><strong>${escapeHtml(item.title || item.shortcode)}</strong> (${escapeHtml(item.category || 'Reel')})</span>
+            <span style="color: ${item.status === 'failed' ? 'var(--apple-red)' : 'var(--apple-mint)'}; font-family: var(--font-mono);">${item.status} (${item.duration_s}s)</span>
+          </div>
+        `).join('');
+
+      } catch (err) {
+        console.warn('Bulk status poll error', err);
+      }
+    }
+
+    async function stopBulkJob() {
+      try {
+        await fetch('/api/bulk/stop', { method: 'POST' });
+        showToast('Stopping ingestion queue...', 'info');
+        pollBulkStatus();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Quick Single Save
+    async function handleSingleSave(e) {
+      e.preventDefault();
+      const url = document.getElementById('url').value.trim();
+      if (!url) return;
+
+      const btn = document.getElementById('singleSaveBtn');
+      const btnText = document.getElementById('saveBtnText');
+      const resultBox = document.getElementById('singleSaveResult');
+
+      btn.disabled = true;
+      btnText.textContent = 'Processing Reel...';
+      resultBox.style.display = 'none';
+
+      try {
+        const res = await fetch('/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to process reel');
+
+        resultBox.style.display = 'block';
+        resultBox.style.background = 'rgba(48, 209, 88, 0.1)';
+        resultBox.style.border = '1px solid rgba(48, 209, 88, 0.25)';
+        resultBox.style.color = 'var(--text-primary)';
+        resultBox.innerHTML = `
+          <strong>Saved!</strong> ${escapeHtml(data.message)}<br>
+          <span style="color: var(--text-secondary); font-size: 0.8rem;">Path: ${escapeHtml(data.note_path || '')}</span>
+        `;
+        document.getElementById('url').value = '';
+        showToast('Reel saved to Obsidian', 'success');
+        fetchStats();
+      } catch (err) {
+        resultBox.style.display = 'block';
+        resultBox.style.background = 'rgba(255, 69, 58, 0.1)';
+        resultBox.style.border = '1px solid rgba(255, 69, 58, 0.25)';
+        resultBox.style.color = 'var(--apple-red)';
+        resultBox.textContent = `Error: ${err.message}`;
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = 'Save to Vault';
+      }
+    }
+
+    // Toast Notification helper
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const msg = document.getElementById('toastMsg');
+      const icon = document.getElementById('toastIcon');
+
+      msg.textContent = message;
+      icon.innerHTML = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+      icon.style.color = type === 'success' ? 'var(--apple-mint)' : type === 'error' ? 'var(--apple-red)' : 'var(--apple-blue)';
+
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+
+    // Markdown Renderer
+    function renderMarkdown(text) {
+      if (!text) return '';
+      let html = escapeHtml(text);
+      // Headers
+      html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+      html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+      html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+      // Bold & Italic
+      html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
+      html = html.replace(/\*(.*?)\*/gim, '<em>$1</em>');
+      // Lists
+      html = html.replace(/^\- (.*$)/gim, '<li>$1</li>');
+      html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+      // Paragraphs
+      html = html.replace(/\n\n/gim, '<p></p>');
+      return html;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

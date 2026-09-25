@@ -1,0 +1,12 @@
+# Copy to config.yaml if you want file config. Environment variables win over this file.
+# Secrets belong in .env, not here.
+
+vault_path: vault
+cookies_browser: chrome
+gemini_model: gemini-2.5-flash
+groq_model: whisper-large-v3-turbo
+host: 0.0.0.0
+port: 8787
+delete_download_cache: true
+discard_video_attachment: false
+max_frames: 6

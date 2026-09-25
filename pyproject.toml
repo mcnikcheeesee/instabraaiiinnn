@@ -1,0 +1,38 @@
+[project]
+name = "instaflow"
+version = "0.1.0"
+description = "Personal pipeline: Instagram Reel, Post, or Carousel to one Obsidian note."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "typer>=0.12",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "pydantic>=2.6",
+  "jinja2>=3.1",
+  "httpx>=0.27",
+  "python-multipart>=0.0.9",
+  "pyyaml>=6.0",
+  "python-dotenv>=1.0",
+  "google-genai>=1.0",
+  "groq>=0.11",
+  "gallery-dl>=1.27",
+  "yt-dlp>=2024.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+instaflow = "instaflow.main:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
