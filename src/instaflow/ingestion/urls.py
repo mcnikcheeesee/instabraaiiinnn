@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import parse_qs, unquote, urlparse
 
 from instaflow.errors import InstaFlowError
 
@@ -15,8 +16,22 @@ class UrlError(InstaFlowError):
     pass
 
 
-def parse_shortcode(value: str) -> str:
+def unwrap_instagram_url(value: str) -> str:
+    """Unwrap l.instagram.com redirect wrappers and trim whitespace."""
     text = value.strip()
+    try:
+        parsed = urlparse(text)
+        if parsed.netloc.lower() in {"l.instagram.com", "lm.instagram.com"}:
+            target = parse_qs(parsed.query).get("u")
+            if target and target[0]:
+                return unquote(target[0]).strip()
+    except Exception:
+        pass
+    return text
+
+
+def parse_shortcode(value: str) -> str:
+    text = unwrap_instagram_url(value)
     if re.search(r"/share/", text, re.IGNORECASE):
         raise UrlError("Share links have to be opened before the shortcode is known.")
     match = _SHORTCODE.search(text)
@@ -31,7 +46,7 @@ def parse_shortcode(value: str) -> str:
 
 
 def canonical_url(url: str, shortcode: str) -> str:
-    text = url.strip()
+    text = unwrap_instagram_url(url)
     if "instagram.com" in text.lower():
         return text.split("?")[0].rstrip("/") + "/"
     return f"https://www.instagram.com/p/{shortcode}/"

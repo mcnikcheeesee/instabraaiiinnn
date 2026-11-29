@@ -12,12 +12,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from instaflow.ingestion.urls import canonical_url, parse_shortcode
+from instaflow.ingestion.urls import canonical_url, parse_shortcode, unwrap_instagram_url
 
 log = logging.getLogger(__name__)
 
 INSTAGRAM_URL_REGEX = re.compile(
-    r"https?://(?:www\.)?instagram\.com/(?:p|reel|tv)/([a-zA-Z0-9_-]+)/?",
+    r"https?://(?:www\.)?instagram\.com/(?:[\w.]+/)?(?:p|reel|reels|tv|share(?:/(?:p|reel|reels|tv))?)/([a-zA-Z0-9_-]+)/?",
     re.IGNORECASE,
 )
 
@@ -58,9 +58,12 @@ def extract_instagram_urls(content: bytes | str, filename: str = "") -> list[str
     # Extract regex matches across text or HTML
     for match in INSTAGRAM_URL_REGEX.finditer(text):
         raw_match = match.group(0)
-        shortcode = match.group(1)
-        kind = "reel" if "/reel/" in raw_match.lower() else "p"
-        urls.append(f"https://www.instagram.com/{kind}/{shortcode}/")
+        if "/share/" in raw_match.lower():
+            urls.append(raw_match.rstrip("/") + "/")
+        else:
+            shortcode = match.group(1)
+            kind = "reel" if "/reel" in raw_match.lower() else "p"
+            urls.append(f"https://www.instagram.com/{kind}/{shortcode}/")
 
     return _deduplicate(urls)
 
@@ -83,16 +86,18 @@ def _walk_json_for_urls(obj: Any) -> list[str]:
 def _deduplicate(urls: list[str]) -> list[str]:
     seen: set[str] = set()
     result: list[str] = []
-    for u in urls:
+    for raw_url in urls:
+        u = unwrap_instagram_url(raw_url)
         try:
             shortcode = parse_shortcode(u)
             if shortcode not in seen:
                 seen.add(shortcode)
                 result.append(canonical_url(u, shortcode))
         except Exception:
-            if u not in seen:
-                seen.add(u)
-                result.append(u)
+            clean = u.split("?")[0].rstrip("/") + "/" if "instagram.com" in u.lower() else u
+            if clean and clean not in seen:
+                seen.add(clean)
+                result.append(clean)
     return result
 
 
@@ -117,6 +122,11 @@ class BulkJobManager:
         self.success: int = 0
         self.failed: int = 0
         self.already_saved: int = 0
+        self.consecutive_failures: int = 0
+        self.last_successful_title: str = ""
+        self.last_successful_url: str = ""
+        self.stopped_reason: str = ""
+        self.worker_count: int = 1
         self.current_url: str = ""
         self.current_title: str = ""
         self.current_index: int = 0
@@ -125,7 +135,7 @@ class BulkJobManager:
         self.items: list[dict[str, Any]] = []
         self._thread: threading.Thread | None = None
 
-    def start(self, pipeline, urls: list[str], max_workers: int = 2) -> dict[str, Any]:
+    def start(self, pipeline, urls: list[str], max_workers: int = 2, from_inbox: bool = False) -> dict[str, Any]:
         with self._lock:
             if self.is_running:
                 return {"error": "A bulk job is already in progress"}
@@ -136,6 +146,10 @@ class BulkJobManager:
 
             self.is_running = True
             self.should_stop = False
+            self.consecutive_failures = 0
+            self.stopped_reason = ""
+            self.last_successful_title = ""
+            self.last_successful_url = ""
             self.total = len(deduped)
             self.processed = 0
             self.success = 0
@@ -153,9 +167,10 @@ class BulkJobManager:
                 work_queue.put((idx, url))
 
             worker_count = min(max_workers, len(deduped))
+            self.worker_count = worker_count
             self._thread = threading.Thread(
                 target=self._run_concurrent,
-                args=(pipeline, work_queue, worker_count),
+                args=(pipeline, work_queue, worker_count, from_inbox),
                 daemon=True,
             )
             self._thread.start()
@@ -178,8 +193,11 @@ class BulkJobManager:
             elapsed = time.time() - self.start_time if self.is_running and self.start_time else 0.0
             avg_duration = sum(self.durations) / len(self.durations) if self.durations else 8.0
             remaining_items = max(0, self.total - self.processed)
-            # Divided by 2 workers for effective concurrent ETA
-            eta_seconds = int((remaining_items * avg_duration) / 2) if self.is_running else 0
+            eta_seconds = (
+                int((remaining_items * avg_duration) / max(self.worker_count, 1))
+                if self.is_running
+                else 0
+            )
 
             return {
                 "is_running": self.is_running,
@@ -188,6 +206,11 @@ class BulkJobManager:
                 "success": self.success,
                 "failed": self.failed,
                 "already_saved": self.already_saved,
+                "consecutive_failures": self.consecutive_failures,
+                "last_successful_title": self.last_successful_title,
+                "last_successful_url": self.last_successful_url,
+                "failsafe_triggered": bool(self.stopped_reason),
+                "stopped_reason": self.stopped_reason,
                 "progress_percent": int((self.processed / self.total * 100)) if self.total > 0 else 0,
                 "current_url": self.current_url,
                 "current_title": self.current_title,
@@ -197,8 +220,22 @@ class BulkJobManager:
                 "items": self.items[-15:],  # Return most recent 15 processed items
             }
 
-    def _run_concurrent(self, pipeline, work_queue: queue.Queue[tuple[int, str]], worker_count: int) -> None:
+    def _run_concurrent(
+        self,
+        pipeline,
+        work_queue: queue.Queue[tuple[int, str]],
+        worker_count: int,
+        from_inbox: bool = False,
+    ) -> None:
+        def _mark_inbox(code: str, st: str, err: str | None = None) -> None:
+            if hasattr(pipeline, "db") and hasattr(pipeline.db, "mark_inbox_status"):
+                try:
+                    pipeline.db.mark_inbox_status(code, st, error=err)
+                except Exception:
+                    pass
+
         def _worker():
+            items_done = 0
             while not self.should_stop:
                 try:
                     idx, url = work_queue.get_nowait()
@@ -213,6 +250,7 @@ class BulkJobManager:
                 item_start = time.time()
                 status = "success"
                 note_title = ""
+                is_cached = False
                 shortcode = ""
                 try:
                     shortcode = parse_shortcode(url)
@@ -220,19 +258,34 @@ class BulkJobManager:
                     shortcode = url
 
                 try:
-                    result = pipeline.add(url, force=False)
+                    try:
+                        result = pipeline.add(url, force=False)
+                    except Exception as exc:
+                        err_str = str(exc)
+                        if not any(tok in err_str for tok in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE")):
+                            raise
+                        log.warning("Bulk item %s hit transient AI error, pausing 6s before retry...", url)
+                        time.sleep(6.0)
+                        result = pipeline.add(url, force=False)
+
                     duration = time.time() - item_start
+                    shortcode = result.note.shortcode or shortcode
                     note_title = result.note.topic or shortcode
                     is_cached = result.already_saved
+                    _mark_inbox(shortcode, "done")
 
                     with self._lock:
                         self.durations.append(duration)
                         self.processed += 1
+                        self.consecutive_failures = 0
+                        self.last_successful_title = note_title
+                        self.last_successful_url = url
                         if is_cached:
                             self.already_saved += 1
                             status = "already_saved"
                         else:
                             self.success += 1
+                            items_done += 1
                         self.current_title = note_title
                         self.items.append({
                             "shortcode": shortcode,
@@ -248,10 +301,13 @@ class BulkJobManager:
                 except Exception as exc:
                     duration = time.time() - item_start
                     log.warning("Bulk item %s failed: %s", url, exc)
+                    _mark_inbox(shortcode, "failed", str(exc))
+                    items_done += 1
                     with self._lock:
                         self.durations.append(duration)
                         self.processed += 1
                         self.failed += 1
+                        self.consecutive_failures += 1
                         self.items.append({
                             "shortcode": shortcode,
                             "url": url,
@@ -263,10 +319,22 @@ class BulkJobManager:
                             "timestamp": datetime.now(timezone.utc).isoformat(),
                         })
 
+                        if self.consecutive_failures > 10:
+                            self.should_stop = True
+                            self.stopped_reason = (
+                                f"FAILSAFE TRIGGERED: {self.consecutive_failures} consecutive reels failed! "
+                                f"Last successfully ingested reel: '{self.last_successful_title}' ({self.last_successful_url})"
+                            )
+                            log.critical(self.stopped_reason)
+
                 finally:
                     work_queue.task_done()
-                    # Safe spacing between requests per worker to prevent rate limits
-                    time.sleep(1.0)
+                    if not self.should_stop and not is_cached and not work_queue.empty():
+                        if items_done > 0 and items_done % 15 == 0:
+                            log.info("Batch checkpoint: completed group of 15 items. Taking a 5-second breather...")
+                            time.sleep(5.0)
+                        else:
+                            time.sleep(1.5)
 
         threads = []
         try:
@@ -277,6 +345,18 @@ class BulkJobManager:
 
             for t in threads:
                 t.join()
+
+            if from_inbox:
+                while not work_queue.empty():
+                    try:
+                        _idx, leftover_url = work_queue.get_nowait()
+                        try:
+                            _mark_inbox(parse_shortcode(leftover_url), "pending")
+                        except Exception:
+                            pass
+                        work_queue.task_done()
+                    except queue.Empty:
+                        break
         finally:
             with self._lock:
                 self.is_running = False

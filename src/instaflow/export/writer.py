@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import threading
 from pathlib import Path
 
 from instaflow.errors import InstaFlowError
@@ -107,8 +108,18 @@ class VaultWriter:
     def __init__(self, vault: Path, discard_video: bool = False):
         self.vault = vault
         self.discard_video = discard_video
+        self._lock = threading.Lock()
 
     def write(
+        self,
+        note: ProcessedNote,
+        source_files: list[Path] | None = None,
+        previous_relative: str | None = None,
+    ) -> Path:
+        with self._lock:
+            return self._write_locked(note, source_files, previous_relative)
+
+    def _write_locked(
         self,
         note: ProcessedNote,
         source_files: list[Path] | None = None,

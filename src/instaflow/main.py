@@ -123,6 +123,51 @@ def init():
     typer.echo(f"Vault ready at {vault}")
 
 
+@app.command()
+def doctor():
+    """Check local dependencies, API key, vault path, and optional remote settings."""
+    import shutil
+    from instaflow.ingestion.media import ffmpeg_available
+
+    settings = load_settings()
+    bin_dir = Path(sys.executable).parent
+
+    def _find_tool(name: str) -> str | None:
+        found = shutil.which(name)
+        if found:
+            return found
+        candidate = bin_dir / name
+        return str(candidate) if candidate.is_file() else None
+
+    gdl = _find_tool("gallery-dl")
+    ytd = _find_tool("yt-dlp")
+    checks = [
+        ("Python", f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}", True),
+        ("GEMINI_API_KEY", "set" if settings.gemini_api_key else "MISSING", bool(settings.gemini_api_key)),
+        ("OBSIDIAN_VAULT_PATH", settings.obsidian_vault_path, Path(settings.obsidian_vault_path).exists()),
+        ("gallery-dl", gdl or "missing", bool(gdl)),
+        ("yt-dlp", ytd or "missing", bool(ytd)),
+        ("ffmpeg", "available" if ffmpeg_available() else "missing", ffmpeg_available()),
+        ("INSTAFLOW_INGEST_TOKEN", "set (remote auth on)" if settings.ingest_token else "not set (open local mode)", True),
+        ("INSTAFLOW_ICLOUD_INBOX", settings.icloud_inbox_path or "not configured", True),
+    ]
+    for label, detail, ok in checks:
+        mark = "OK" if ok else "WARN"
+        typer.secho(f"[{mark}] {label}: {detail}", fg="green" if ok else "yellow")
+
+
+@app.command()
+def menubar():
+    """Launch the optional macOS menu bar companion (requires pip install -e '.[macos]')."""
+    from instaflow.menubar import run_menubar
+
+    try:
+        run_menubar(load_settings())
+    except RuntimeError as exc:
+        typer.secho(str(exc), fg="red", err=True)
+        raise typer.Exit(1) from exc
+
+
 def version_callback(value: bool):
     if value:
         typer.echo(__version__)

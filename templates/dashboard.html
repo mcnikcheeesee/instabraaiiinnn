@@ -2,600 +2,81 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>InstaFlow · Brain Dashboard</title>
-  <meta name="description" content="Personal Instagram Reel knowledge pipeline directly connected to Obsidian.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050506">
+  <title>InstaBrain · Second Brain</title>
+  <meta name="description" content="Personal Instagram Reel knowledge library and Obsidian second brain.">
   <style>
     :root {
-      --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      color-scheme: dark;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-      --bg-base: #000000;
-      --bg-surface: #0a0b0e;
-      --bg-card-shell: rgba(255, 255, 255, 0.04);
-      --bg-card-inner: #121316;
-      --border-outer: rgba(255, 255, 255, 0.08);
-      --border-inner: rgba(255, 255, 255, 0.06);
-      --border-specular: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      --text-primary: #f5f5f7;
-      --text-secondary: #86868b;
-      --text-tertiary: #545458;
-      --apple-blue: #0071e3;
-      --apple-blue-hover: #2997ff;
-      --apple-mint: #30d158;
-      --apple-amber: #ff9f0a;
-      --apple-red: #ff453a;
-      --radius-outer: 22px;
-      --radius-inner: 16px;
-      --radius-pill: 9999px;
-      --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
+
+      /* Digext Night Starfield Palette */
+      --bg-canvas: #050506;
+      --bg-pane: #0b0c10;
+      --bg-card: #14151b;
+      --bg-card-hover: #1a1c24;
+      --bg-elevated: #1c1d25;
+      --bg-glass: rgba(22, 23, 30, 0.84);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+
+      --ink-1: #f5f6f8;
+      --ink-2: #b9c0cc;
+      --ink-3: #7d8596;
+
+      --paste: #ff4b4b;
+      --paste-hover: #ff6262;
+      --paste-ink: #ffffff;
+      --kept: #3fe0a6;
+      --amber: #ff9f0a;
+      --focus-blue: #5b8cff;
+      --summary-start: #8b5cf6;
+      --summary-end: #6366f1;
+
+      --r-card: 16px;
+      --r-tile: 18px;
+      --r-pill: 9999px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --scrollbar-thumb: #2b2d38;
+      --scrollbar-track: transparent;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+      accent-color: var(--paste);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      * { scrollbar-width: auto; }
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; }
+      ::-webkit-scrollbar-track { background: transparent; }
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body {
-      background-color: var(--bg-base);
-      color: var(--text-primary);
-      font-family: var(--font-system);
+    html, body {
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
       line-height: 1.5;
-      min-height: 100vh;
       overflow-x: hidden;
-      padding-bottom: 6rem;
     }
 
-    /* Ambient Subtle Background */
-    .ambient-glow {
-      position: fixed;
-      top: -20vh;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 800px;
-      height: 450px;
-      background: radial-gradient(circle, rgba(0, 113, 227, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Layout Shell */
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 2.5rem 1.5rem;
-    }
-
-    /* Header & Bar */
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2.25rem;
-      padding-bottom: 1.25rem;
-      border-bottom: 1px solid var(--border-outer);
-    }
-
-    .brand-mark {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      text-decoration: none;
-      color: var(--text-primary);
-    }
-
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #1c1c1e 0%, #2c2c2e 100%);
-      border: 1px solid var(--border-outer);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    }
-
-    .brand-icon svg { width: 20px; height: 20px; fill: var(--text-primary); }
-
-    .brand-title {
-      font-size: 1.15rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
-    .brand-subtitle {
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-      letter-spacing: 0.02em;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .obsidian-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.45rem 0.9rem;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border-outer);
-      border-radius: var(--radius-pill);
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-      text-decoration: none;
-      transition: all 0.2s var(--ease-apple);
-    }
-
-    .obsidian-pill:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text-primary);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--apple-mint);
-      box-shadow: 0 0 8px rgba(48, 209, 88, 0.6);
-    }
-
-    /* Navigation Segments */
-    .segmented-nav-wrap {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 2.5rem;
-    }
-
-    .segmented-nav {
-      display: inline-flex;
-      background: rgba(22, 22, 24, 0.85);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      padding: 4px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-outer);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    }
-
-    .nav-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: transparent;
-      border: none;
-      color: var(--text-secondary);
-      font-family: var(--font-system);
-      font-size: 0.88rem;
-      font-weight: 500;
-      padding: 0.55rem 1.25rem;
-      border-radius: var(--radius-pill);
-      cursor: pointer;
-      transition: all 0.25s var(--ease-apple);
-    }
-
-    .nav-btn:hover { color: var(--text-primary); }
-
-    .nav-btn.active {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--text-primary);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    }
-
-    .badge-count {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.15rem 0.45rem;
-      font-size: 0.7rem;
-      font-weight: 700;
-      border-radius: var(--radius-pill);
-      background: var(--apple-amber);
-      color: #000;
-      line-height: 1;
-    }
-
-    /* Views */
-    .tab-view { display: none; animation: fadeIn 0.35s var(--ease-apple); }
-    .tab-view.active { display: block; }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Double Bezel Card */
-    .double-bezel {
-      background: var(--bg-card-shell);
-      border: 1px solid var(--border-outer);
-      border-radius: var(--radius-outer);
-      padding: 6px;
-      margin-bottom: 2rem;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
-    }
-
-    .bezel-core {
-      background: var(--bg-card-inner);
-      border-radius: var(--radius-inner);
-      border: 1px solid var(--border-inner);
-      box-shadow: var(--border-specular);
-      padding: 1.75rem;
-    }
-
-    /* Hero Headline */
-    .view-header {
-      margin-bottom: 1.5rem;
-    }
-
-    .eyebrow {
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--apple-blue-hover);
-      margin-bottom: 0.35rem;
-    }
-
-    .view-title {
-      font-size: 1.65rem;
-      font-weight: 600;
-      letter-spacing: -0.03em;
-      color: var(--text-primary);
-      margin-bottom: 0.35rem;
-    }
-
-    .view-desc {
-      font-size: 0.92rem;
-      color: var(--text-secondary);
-      max-width: 60ch;
-    }
-
-    /* Search & Inputs */
-    .search-bar-wrap {
-      display: flex;
-      gap: 0.75rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .input-field {
-      flex: 1;
-      background: rgba(0, 0, 0, 0.4);
-      border: 1px solid var(--border-outer);
-      border-radius: 12px;
-      padding: 0.85rem 1.15rem;
-      color: var(--text-primary);
-      font-family: var(--font-system);
-      font-size: 0.95rem;
-      outline: none;
-      transition: all 0.2s var(--ease-apple);
-    }
-
-    .input-field:focus {
-      border-color: var(--apple-blue);
-      box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.25);
-      background: rgba(0, 0, 0, 0.6);
-    }
-
-    .btn-apple-primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      background: var(--apple-blue);
+    ::selection {
+      background: rgba(255, 75, 75, 0.3);
       color: #ffffff;
-      font-family: var(--font-system);
-      font-weight: 500;
-      font-size: 0.92rem;
-      padding: 0.85rem 1.5rem;
-      border-radius: 12px;
-      border: none;
-      cursor: pointer;
-      transition: all 0.2s var(--ease-apple);
-      white-space: nowrap;
     }
 
-    .btn-apple-primary:hover {
-      background: var(--apple-blue-hover);
-      transform: translateY(-1px);
+    :focus-visible {
+      outline: 2px solid var(--focus-blue);
+      outline-offset: 2px;
     }
 
-    .btn-apple-primary:active {
-      transform: scale(0.98);
-    }
-
-    .btn-apple-secondary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.45rem;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-primary);
-      font-family: var(--font-system);
-      font-weight: 500;
-      font-size: 0.85rem;
-      padding: 0.6rem 1rem;
-      border-radius: 10px;
-      border: 1px solid var(--border-outer);
-      cursor: pointer;
-      transition: all 0.2s var(--ease-apple);
-      text-decoration: none;
-    }
-
-    .btn-apple-secondary:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .btn-apple-danger {
-      background: rgba(255, 69, 58, 0.1);
-      color: var(--apple-red);
-      border: 1px solid rgba(255, 69, 58, 0.2);
-      font-family: var(--font-system);
-      font-size: 0.85rem;
-      font-weight: 500;
-      padding: 0.6rem 0.9rem;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.2s var(--ease-apple);
-    }
-
-    .btn-apple-danger:hover {
-      background: rgba(255, 69, 58, 0.2);
-      border-color: var(--apple-red);
-    }
-
-    /* AI Response Card */
-    .ai-result-box {
-      display: none;
-      margin-top: 1.5rem;
-      background: rgba(0, 113, 227, 0.04);
-      border: 1px solid rgba(0, 113, 227, 0.2);
-      border-radius: var(--radius-inner);
-      padding: 1.5rem;
-    }
-
-    .ai-answer-content {
-      font-size: 0.95rem;
-      color: var(--text-primary);
-      line-height: 1.65;
-      margin-bottom: 1.5rem;
-    }
-
-    .ai-answer-content h2, .ai-answer-content h3 {
-      margin-top: 1rem;
-      margin-bottom: 0.5rem;
-      font-size: 1.1rem;
-      font-weight: 600;
-    }
-
-    .ai-answer-content ul, .ai-answer-content ol {
-      margin-left: 1.25rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .ai-answer-content li { margin-bottom: 0.25rem; }
-
-    .sources-heading {
-      font-size: 0.75rem;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
-      margin-bottom: 0.75rem;
-    }
-
-    .sources-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 0.75rem;
-    }
-
-    .source-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border-inner);
-      border-radius: 10px;
-      padding: 0.85rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-
-    .source-title {
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .source-meta {
-      font-size: 0.75rem;
-      color: var(--text-secondary);
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-    }
-
-    /* DM Items Grid */
-    .dm-grid {
-      display: grid;
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .dm-card {
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid var(--border-outer);
-      border-radius: var(--radius-inner);
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      transition: border-color 0.2s var(--ease-apple);
-    }
-
-    .dm-card:hover {
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-
-    .dm-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 1rem;
-    }
-
-    .dm-title {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 0.25rem;
-    }
-
-    .dm-creator {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-    }
-
-    .keyword-pill {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 700;
-      background: rgba(255, 159, 10, 0.12);
-      color: var(--apple-amber);
-      border: 1px solid rgba(255, 159, 10, 0.25);
-      padding: 0.25rem 0.65rem;
-      border-radius: var(--radius-pill);
-      white-space: nowrap;
-    }
-
-    .dm-promise-banner {
-      background: rgba(255, 255, 255, 0.03);
-      border-left: 3px solid var(--apple-amber);
-      padding: 0.65rem 0.9rem;
-      border-radius: 4px;
-      font-size: 0.85rem;
-      color: var(--text-primary);
-    }
-
-    .dm-actions-row {
-      display: flex;
-      gap: 0.65rem;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .dm-form-drawer {
-      display: none;
-      margin-top: 0.75rem;
-      padding-top: 0.75rem;
-      border-top: 1px solid var(--border-inner);
-    }
-
-    .dm-form-drawer.open { display: block; }
-
-    /* Bulk Dropzone */
-    .dropzone {
-      border: 2px dashed rgba(255, 255, 255, 0.14);
-      border-radius: var(--radius-inner);
-      padding: 2.5rem 1.5rem;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s var(--ease-apple);
-      background: rgba(0, 0, 0, 0.2);
-      margin-bottom: 1.5rem;
-    }
-
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--apple-blue);
-      background: rgba(0, 113, 227, 0.05);
-    }
-
-    .dropzone-icon {
-      margin-bottom: 0.75rem;
-    }
-
-    .dropzone-icon svg {
-      width: 36px;
-      height: 36px;
-      fill: var(--text-secondary);
-    }
-
-    .dropzone-title {
-      font-size: 1rem;
-      font-weight: 500;
-      color: var(--text-primary);
-      margin-bottom: 0.25rem;
-    }
-
-    .dropzone-sub {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-    }
-
-    /* Progress bar */
-    .progress-bar-wrap {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: var(--radius-pill);
-      overflow: hidden;
-      margin: 1rem 0;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--apple-blue), var(--apple-mint));
-      border-radius: var(--radius-pill);
-      transition: width 0.3s var(--ease-apple);
-    }
-
-    /* Toast Notification */
-    .toast {
-      position: fixed;
-      bottom: 2rem;
-      right: 2rem;
-      background: rgba(22, 22, 24, 0.95);
-      border: 1px solid var(--border-outer);
-      border-radius: 12px;
-      padding: 0.85rem 1.25rem;
-      color: var(--text-primary);
-      font-size: 0.88rem;
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
-      transform: translateY(100px);
-      opacity: 0;
-      transition: all 0.3s var(--ease-apple);
-      z-index: 100;
-    }
-
-    .toast.show {
-      transform: translateY(0);
-      opacity: 1;
-    }
-
-    /* Empty state */
-    .empty-state {
-      padding: 3rem 1.5rem;
-      text-align: center;
-      color: var(--text-secondary);
-    }
-
-    .empty-state-icon { margin-bottom: 0.75rem; }
-    .empty-state-icon svg { width: 36px; height: 36px; fill: var(--text-tertiary); }
-    .empty-state-title { font-size: 0.95rem; font-weight: 500; color: var(--text-primary); margin-bottom: 0.25rem; }
-    .empty-state-desc { font-size: 0.82rem; }
-
-    /* Hidden legacy form compatibility */
-    .sr-only-test-compat {
+    .sr-only {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -603,252 +84,2261 @@
       margin: -1px;
       overflow: hidden;
       clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
       border: 0;
+    }
+
+    /* Subtle Starfield Backdrop */
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1px 1px at 14% 22%, rgba(255, 255, 255, 0.45) 0, transparent 100%),
+        radial-gradient(1.2px 1.2px at 42% 11%, rgba(255, 255, 255, 0.35) 0, transparent 100%),
+        radial-gradient(1px 1px at 78% 18%, rgba(255, 255, 255, 0.5) 0, transparent 100%),
+        radial-gradient(1px 1px at 91% 52%, rgba(255, 255, 255, 0.3) 0, transparent 100%),
+        radial-gradient(1.3px 1.3px at 26% 74%, rgba(255, 255, 255, 0.32) 0, transparent 100%),
+        radial-gradient(1px 1px at 63% 84%, rgba(255, 255, 255, 0.4) 0, transparent 100%),
+        radial-gradient(800px 420px at 50% -10%, rgba(99, 102, 241, 0.09), transparent 70%);
+    }
+
+    /* App Shell */
+    .app-frame {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+
+    /* Top Minimal Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(5, 5, 6, 0.8);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--ink-1);
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #1b1d26, #101116);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--paste);
+    }
+
+    .brand-name {
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-count {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      margin-left: 0.25rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.42rem 0.82rem;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), color 0.18s var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--border-strong);
+      color: var(--ink-1);
+    }
+
+    .pill-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--ink-1);
+    }
+
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--kept);
+      box-shadow: 0 0 8px rgba(63, 224, 166, 0.55);
+    }
+
+    .count-chip {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.1rem 0.42rem;
+      border-radius: var(--r-pill);
+      background: var(--amber);
+      color: #000000;
+      line-height: 1.2;
+    }
+
+    .count-chip.coral {
+      background: var(--paste);
+      color: #ffffff;
+    }
+
+    /* Master-Detail Split Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) 1fr;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .master-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-hairline);
+      background: rgba(11, 12, 16, 0.65);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .master-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1rem 6.5rem;
+    }
+
+    .detail-pane {
+      display: flex;
+      flex-direction: column;
+      background: rgba(5, 5, 6, 0.4);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .detail-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem 7rem;
+    }
+
+    /* Filter & Search Bar in Master Pane */
+    .filter-search {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 13px;
+      padding: 0.55rem 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .filter-search:focus-within {
+      border-color: var(--focus-blue);
+    }
+
+    .filter-search input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .filter-search input::placeholder {
+      color: var(--ink-3);
+    }
+
+    /* Content Type Chips */
+    .type-strip {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .type-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.34rem 0.68rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      color: var(--ink-2);
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s var(--ease-out);
+    }
+
+    .type-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--ink-1);
+    }
+
+    .type-chip.active {
+      background: var(--ink-1);
+      color: #050506;
+      border-color: var(--ink-1);
+    }
+
+    .type-chip .mono-n {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      opacity: 0.72;
+    }
+
+    /* Collections Bento Grid */
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0.9rem 0 0.55rem;
+    }
+
+    .section-heading {
+      font-size: 0.85rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--ink-1);
+    }
+
+    .link-subtle {
+      background: none;
+      border: none;
+      color: var(--ink-3);
+      font-size: 0.76rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+
+    .link-subtle:hover { color: var(--ink-1); }
+
+    .collections-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .collection-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0.85rem;
+      min-height: 82px;
+      border-radius: var(--r-tile);
+      border: 1px solid var(--border-hairline);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.05) 0%, var(--bg-card) 75%);
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink-1);
+      transition: transform 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+      overflow: hidden;
+    }
+
+    .collection-tile:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+    }
+
+    .collection-tile.active {
+      border-color: var(--paste);
+      background: linear-gradient(160deg, rgba(255, 75, 75, 0.14) 0%, var(--bg-card) 85%);
+    }
+
+    .collection-name {
+      font-size: 0.86rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .collection-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-3);
+      margin-top: 0.35rem;
+    }
+
+    /* Digext-Style Library Feed Cards */
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .note-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      padding: 0.9rem;
+      border-radius: var(--r-card);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      width: 100%;
+      transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+    }
+
+    .note-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .note-card.selected {
+      background: var(--bg-elevated);
+      border-color: rgba(255, 75, 75, 0.65);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+    }
+
+    .card-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #0d0e13;
+      border: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .card-head-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: var(--r-pill);
+      border: 1px solid transparent;
+      flex-shrink: 0;
+    }
+
+    .status-pill.saved {
+      color: var(--kept);
+      background: rgba(63, 224, 166, 0.1);
+      border-color: rgba(63, 224, 166, 0.22);
+    }
+
+    .status-pill.dm {
+      color: var(--amber);
+      background: rgba(255, 159, 10, 0.12);
+      border-color: rgba(255, 159, 10, 0.28);
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--ink-1);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .summary-snippet {
+      font-size: 0.8rem;
+      color: var(--ink-2);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .spark-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.68rem;
+      font-weight: 650;
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(99, 102, 241, 0.22));
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      margin-right: 0.35rem;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      overflow: hidden;
+      max-height: 22px;
+    }
+
+    .mini-tag {
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      padding: 0.08rem 0.42rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .mono-time {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    /* Stack & Bulk Pane Views */
+    .panel-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-card);
+      padding: 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .stack-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-hairline);
+      margin-top: 0.5rem;
+    }
+
+    .stack-url {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-coral {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      background: var(--paste);
+      color: var(--paste-ink);
+      border: none;
+      border-radius: var(--r-pill);
+      padding: 0.52rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s var(--ease-out), transform 0.14s var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn-coral:hover { background: var(--paste-hover); }
+    .btn-coral:active { transform: scale(0.97); }
+    .btn-coral:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-1);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-pill);
+      padding: 0.45rem 0.85rem;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--border-strong);
+    }
+
+    .btn-danger-sm {
+      background: rgba(255, 75, 75, 0.12);
+      color: #ff8080;
+      border: 1px solid rgba(255, 75, 75, 0.25);
+      border-radius: 8px;
+      padding: 0.28rem 0.55rem;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 1.2rem;
+      text-align: center;
+      cursor: pointer;
+      color: var(--ink-2);
+      font-size: 0.82rem;
+      margin-bottom: 0.8rem;
+      transition: border-color 0.16s, background 0.16s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--paste);
+      background: rgba(255, 75, 75, 0.07);
+    }
+
+    .progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin: 0.55rem 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--paste), var(--summary-start));
+      transition: width 0.25s ease;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.82); }
+    }
+
+    .dot-live-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--paste);
+      box-shadow: 0 0 10px rgba(255, 75, 75, 0.8);
+      animation: livePulse 1.4s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .live-banner {
+      background: linear-gradient(155deg, rgba(255, 75, 75, 0.12), rgba(20, 21, 27, 0.96));
+      border: 1px solid rgba(255, 75, 75, 0.35);
+      border-radius: var(--r-card);
+      padding: 0.85rem 0.95rem;
+      margin-bottom: 0.9rem;
+    }
+
+    /* Right Reader Pane */
+    .reader-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.5rem;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(11, 12, 16, 0.5);
+      flex-shrink: 0;
+    }
+
+    .reader-back-mobile {
+      display: none;
+    }
+
+    .reader-article {
+      max-width: 72ch;
+      margin: 0 auto;
+    }
+
+    .reader-title {
+      font-size: 1.65rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      margin-bottom: 0.65rem;
+      text-wrap: balance;
+    }
+
+    .reader-byline {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      font-size: 0.84rem;
+      color: var(--ink-3);
+      margin-bottom: 1.25rem;
+    }
+
+    .reader-byline a {
+      color: var(--ink-2);
+      text-decoration: none;
+    }
+
+    .reader-byline a:hover {
+      color: var(--ink-1);
+      text-decoration: underline;
+    }
+
+    .reader-summary-card {
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.11), rgba(20, 21, 27, 0.95));
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      border-radius: var(--r-card);
+      padding: 1.05rem 1.2rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .reader-summary-card p {
+      margin-top: 0.45rem;
+      color: var(--ink-1);
+      font-size: 0.96rem;
+      line-height: 1.6;
+    }
+
+    .reader-poster {
+      width: 100%;
+      max-height: 380px;
+      object-fit: cover;
+      border-radius: var(--r-card);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 1.35rem;
+      background: #0d0e13;
+    }
+
+    .reader-section {
+      margin-bottom: 1.4rem;
+    }
+
+    .reader-section h3 {
+      font-size: 0.92rem;
+      font-weight: 650;
+      color: var(--ink-2);
+      margin-bottom: 0.55rem;
+    }
+
+    .claims-list {
+      display: grid;
+      gap: 0.45rem;
+      list-style: none;
+    }
+
+    .claims-list li {
+      padding: 0.65rem 0.85rem;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.92rem;
+      color: var(--ink-1);
+    }
+
+    .resource-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .resource-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 0.75rem 0.85rem;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      text-decoration: none;
+      color: var(--ink-1);
+    }
+
+    .resource-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .resource-kind {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--kept);
+    }
+
+    details.disclosure {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    details.disclosure summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    details.disclosure pre, details.disclosure p {
+      margin-top: 0.7rem;
+      font-size: 0.86rem;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      font-family: var(--font-sans);
+      line-height: 1.6;
+    }
+
+    /* Empty Reader State */
+    .empty-reader {
+      max-width: 560px;
+      margin: 4rem auto 0;
+      text-align: center;
+    }
+
+    .empty-reader h2 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin-bottom: 0.6rem;
+    }
+
+    .empty-reader p {
+      color: var(--ink-2);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .workflow-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      text-align: left;
+    }
+
+    .workflow-mini {
+      padding: 1rem;
+      border-radius: var(--r-card);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+    }
+
+    .workflow-mini strong {
+      display: block;
+      font-size: 0.88rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .workflow-mini span {
+      font-size: 0.8rem;
+      color: var(--ink-3);
+      line-height: 1.45;
+      display: block;
+    }
+
+    /* Digext Persistent Floating Bottom Dock */
+    .floating-dock-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      max-width: calc(100vw - 1.5rem);
+    }
+
+    .dock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem;
+      border-radius: var(--r-pill);
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+    }
+
+    .dock-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-1);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.16s;
+    }
+
+    .dock-icon-btn:hover { background: rgba(255, 255, 255, 0.13); }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: var(--r-pill);
+      padding: 2px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .mode-opt {
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.32rem 0.62rem;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+    }
+
+    .mode-opt.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--ink-1);
+    }
+
+    .dock-ask-btn {
+      height: 48px;
+      padding: 0 1.05rem;
+      border-radius: var(--r-pill);
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-1);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+    }
+
+    .dock-ask-btn:hover { background: rgba(34, 36, 46, 0.92); }
+
+    /* Native Light-Dismiss Modals */
+    dialog.digext-dialog {
+      margin: auto;
+      width: min(640px, calc(100vw - 1.5rem));
+      max-height: 85dvh;
+      border-radius: 22px;
+      border: 1px solid var(--border-strong);
+      background: #121319;
+      color: var(--ink-1);
+      padding: 0;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+
+    dialog.digext-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+    }
+
+    .dialog-inner {
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .dialog-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .dialog-input, .dialog-textarea {
+      width: 100%;
+      background: #090a0d;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 0.75rem 0.95rem;
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+    }
+
+    .dialog-textarea {
+      resize: vertical;
+      min-height: 92px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 4.2rem;
+      right: 1.25rem;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: #1b1d26;
+      border: 1px solid var(--border-strong);
+      color: var(--ink-1);
+      padding: 0.68rem 1rem;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 959px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .detail-pane {
+        display: none;
+      }
+      .app-frame.mobile-detail-open .master-pane {
+        display: none;
+      }
+      .app-frame.mobile-detail-open .detail-pane {
+        display: flex;
+      }
+      .reader-back-mobile {
+        display: inline-flex;
+      }
+      .detail-scroll {
+        padding: 1.1rem 1.1rem 6.5rem;
+      }
+      .workflow-cards {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="ambient-glow"></div>
+  <div class="starfield" aria-hidden="true"></div>
 
-  <div class="app-shell">
-    <header>
-      <a href="/" class="brand-mark">
-        <div class="brand-icon">
-          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
+  <div id="appFrame" class="app-frame">
+    <!-- Top Header -->
+    <header class="topbar">
+      <a href="/" class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a9 9 0 0 0-9 9c0 3.7 2.2 6.87 5.36 8.28L12 22l3.64-2.72A9 9 0 0 0 12 2zm-1 13.5v-7l6 3.5-6 3.5z"/></svg>
         </div>
-        <div>
-          <div class="brand-title">InstaFlow</div>
-          <div class="brand-subtitle">Obsidian Neural Link</div>
-        </div>
+        <span class="brand-name">InstaBrain</span>
+        <span id="totalNotesBadge" class="brand-count">0 notes</span>
       </a>
-      <div class="header-actions">
-        <a id="obsidianVaultLink" href="obsidian://open" class="obsidian-pill" title="Click to open InstaBrain directly in Obsidian">
-          <span class="status-dot"></span>
-          <span id="vaultPillText">Obsidian · InstaBrain</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+
+      <div class="topbar-actions">
+        <button type="button" id="topLivePill" class="pill-btn" style="display:none; border-color: rgba(255, 75, 75, 0.45); background: rgba(255, 75, 75, 0.14); color: #ffffff;" onclick="openMasterView('stack')">
+          <span class="dot-live-pulse"></span>
+          <span id="topLiveText">Live 0/0</span>
+        </button>
+
+        <button type="button" id="topStackBtn" class="pill-btn" onclick="openMasterView('stack')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>Stack</span>
+          <span id="stackBadge" class="count-chip coral" style="display:none;">0</span>
+        </button>
+
+        <button type="button" id="topDmBtn" class="pill-btn" onclick="openMasterView('dms')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>DMs</span>
+          <span id="dmBadge" class="count-chip" style="display:none;">0</span>
+        </button>
+
+        <a id="obsidianVaultLink" href="obsidian://open" class="pill-btn" title="Open vault in Obsidian">
+          <span class="dot-live"></span>
+          <span id="vaultPillText">Obsidian</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </a>
       </div>
     </header>
 
-    <!-- Navigation Segments -->
-    <div class="segmented-nav-wrap">
-      <nav class="segmented-nav" aria-label="Main Tabs">
-        <button type="button" class="nav-btn active" onclick="switchTab('search')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          Ask My Brain
-        </button>
-        <button type="button" class="nav-btn" onclick="switchTab('dms')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          DM Inbox
-          <span id="dmCountBadge" class="badge-count" style="display: none;">0</span>
-        </button>
-        <button type="button" class="nav-btn" onclick="switchTab('bulk')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          Bulk Import
-        </button>
-        <button type="button" class="nav-btn" onclick="switchTab('quick')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          Quick Save
-        </button>
-      </nav>
-    </div>
-
-    <!-- 1. ASK MY BRAIN TAB -->
-    <section id="tab-search" class="tab-view active">
-      <div class="double-bezel">
-        <div class="bezel-core">
-          <div class="view-header">
-            <span class="eyebrow">Neural Search</span>
-            <h1 class="view-title">Ask your Obsidian brain.</h1>
-            <p class="view-desc">Search anything across your saved Reels, libraries, tools, travel spots, and recipes. Synthesized answers citing your notes.</p>
-          </div>
-
-          <form id="searchForm" onsubmit="handleSearch(event)" class="search-bar-wrap">
-            <input id="searchQuery" type="text" class="input-field" placeholder="e.g. What web libraries did I save for Claude Code? or Best food in Goa" required autocomplete="off">
-            <button id="searchSubmitBtn" type="submit" class="btn-apple-primary">
-              <span id="searchBtnText">Ask Brain</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-          </form>
-
-          <div id="aiResultBox" class="ai-result-box">
-            <div id="aiAnswerContent" class="ai-answer-content"></div>
-            <div class="sources-heading">Sourced Notes in Your Vault</div>
-            <div id="sourcesGrid" class="sources-grid"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. DM INBOX TAB -->
-    <section id="tab-dms" class="tab-view">
-      <div class="double-bezel">
-        <div class="bezel-core">
-          <div class="view-header">
-            <span class="eyebrow">Action Delivery</span>
-            <h2 class="view-title">Waiting on DMs</h2>
-            <p class="view-desc">Reels that ask you to comment for a link or guide. Upload the DM response here or cancel tracking.</p>
-          </div>
-
-          <div id="dmsContainer" class="dm-grid">
-            <div class="empty-state">
-              <div class="empty-state-icon">
-                <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
+    <!-- Main Master-Detail Split Workspace -->
+    <main class="workspace">
+      <!-- LEFT MASTER PANE -->
+      <section class="master-pane" aria-label="Library and Capture Stack">
+        <div class="master-scroll">
+          <!-- Always-Visible Live Ingestion Banner -->
+          <div id="liveBulkBanner" class="live-banner" style="display:none;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.35rem;">
+              <div style="display:flex; align-items:center; gap:0.45rem; min-width:0;">
+                <span class="dot-live-pulse"></span>
+                <strong id="liveBannerHeadline" style="font-size:0.84rem;">Live Ingest · 0 / 0</strong>
               </div>
-              <div class="empty-state-title">Inbox Zero</div>
-              <div class="empty-state-desc">All saved reels are complete. No pending comment-for-DM deliveries.</div>
+              <span id="liveBannerEta" class="mono-time">ETA --</span>
+            </div>
+            <div id="liveBannerCurrent" class="stack-url" style="margin-bottom:0.45rem;">Processing...</div>
+            <div class="progress-track"><div id="liveBannerProgress" class="progress-fill"></div></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-top:0.45rem;">
+              <span id="liveBannerLast" class="mono-time" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Starting...</span>
+              <div style="display:flex; gap:0.35rem; flex-shrink:0;">
+                <button type="button" class="btn-ghost" style="padding:0.24rem 0.6rem; font-size:0.72rem;" onclick="openMasterView('stack')">Details</button>
+                <button type="button" id="liveBannerStopBtn" class="btn-danger-sm" style="padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="stopBulkJob()">Stop</button>
+                <button type="button" id="liveBannerDismissBtn" class="btn-ghost" style="display:none; padding:0.24rem 0.55rem; font-size:0.72rem;" onclick="dismissLiveBanner()">Hide</button>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- 3. BULK IMPORT TAB -->
-    <section id="tab-bulk" class="tab-view">
-      <div class="double-bezel">
-        <div class="bezel-core">
-          <div class="view-header">
-            <span class="eyebrow">Bulk Ingestion</span>
-            <h2 class="view-title">Import Instagram Saved Data</h2>
-            <p class="view-desc">Drop your official Instagram export (<code>saved_posts.html</code>, <code>saved_posts.json</code>, or <code>.zip</code>), or paste multiple URLs.</p>
+          <!-- Instant Filter Input -->
+          <div class="filter-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7d8596" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="librarySearchInput" type="search" placeholder="Filter notes, tags, @creators..." oninput="handleLibraryFilter()" autocomplete="off">
           </div>
 
-          <!-- Drag and drop zone -->
-          <div id="dropzone" class="dropzone" onclick="document.getElementById('bulkFileInput').click()">
-            <input type="file" id="bulkFileInput" style="display: none;" accept=".html,.json,.zip,.txt" onchange="handleFileSelected(event)">
-            <div class="dropzone-icon">
-              <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-            </div>
-            <div id="dropzoneText" class="dropzone-title">Drop your Instagram export file here</div>
-            <div class="dropzone-sub">Supports <code>saved_posts.html</code>, <code>saved_posts.json</code>, or ZIP archive</div>
-          </div>
-
-          <div style="margin-bottom: 1rem; text-align: center; color: var(--text-tertiary); font-size: 0.8rem;">— OR PASTE MULTIPLE REEL URLS —</div>
-
-          <form id="bulkForm" onsubmit="handleBulkSubmit(event)">
-            <textarea id="bulkUrls" class="input-field" rows="4" style="width: 100%; margin-bottom: 1rem; resize: vertical;" placeholder="https://www.instagram.com/reel/C3abc123/&#10;https://www.instagram.com/p/D4def456/"></textarea>
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <button id="bulkSubmitBtn" type="submit" class="btn-apple-primary">Start Ingestion Queue</button>
-              <button id="bulkStopBtn" type="button" class="btn-apple-danger" style="display: none;" onclick="stopBulkJob()">Stop Queue</button>
-            </div>
-          </form>
-
-          <div id="bulkStatusPanel" style="display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-inner);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-              <div id="bulkStatusTitle" style="font-weight: 600; font-size: 0.95rem;">Ingestion in progress...</div>
-              <div id="bulkEtaText" style="font-size: 0.8rem; color: var(--text-secondary); font-family: var(--font-mono);">ETA: calculating...</div>
-            </div>
-            <div class="progress-bar-wrap">
-              <div id="bulkProgressBar" class="progress-bar-fill"></div>
-            </div>
-            <div id="bulkStatsCount" style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem;">Processed 0 of 0</div>
-            <div id="bulkLogList" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 200px; overflow-y: auto;"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. QUICK SAVE TAB -->
-    <section id="tab-quick" class="tab-view">
-      <div class="double-bezel">
-        <div class="bezel-core">
-          <div class="view-header">
-            <span class="eyebrow">Instant Note</span>
-            <h2 class="view-title">Quick Save a Single Reel</h2>
-            <p class="view-desc">Paste an Instagram link. Automatically downloads media, enriches with Gemini, purges video bytes, and writes to Obsidian.</p>
-          </div>
-
-          <form id="singleSaveForm" onsubmit="handleSingleSave(event)" class="search-bar-wrap">
-            <label for="url" class="sr-only-test-compat">Instagram URL</label>
-            <input id="url" name="url" type="url" class="input-field" placeholder="https://www.instagram.com/reel/..." required autocomplete="off">
-            <button id="singleSaveBtn" type="submit" class="btn-apple-primary">
-              <span id="saveBtnText">Save to Vault</span>
+          <!-- Content Types Strip -->
+          <div class="type-strip" role="tablist" aria-label="Filter Library">
+            <button type="button" class="type-chip active" data-view="library" data-type="all" onclick="setFilter('all', this)">
+              All <span id="cntAll" class="mono-n">0</span>
             </button>
-          </form>
+            <button type="button" class="type-chip" data-view="library" data-type="reel" onclick="setFilter('reel', this)">
+              Reels <span id="cntReel" class="mono-n">0</span>
+            </button>
+            <button type="button" class="type-chip" data-view="library" data-type="post" onclick="setFilter('post', this)">
+              Posts <span id="cntPost" class="mono-n">0</span>
+            </button>
+            <button type="button" class="type-chip" data-view="library" data-type="incomplete" onclick="setFilter('incomplete', this)">
+              Needs DM <span id="cntDm" class="mono-n">0</span>
+            </button>
+            <button type="button" class="type-chip" data-view="stack" onclick="openMasterView('stack')">
+              Stack &amp; Bulk <span id="cntStackChip" class="mono-n">0</span>
+            </button>
+          </div>
 
-          <div id="singleSaveResult" style="display: none; margin-top: 1rem; padding: 1rem; border-radius: 12px; font-size: 0.9rem;"></div>
+          <!-- VIEW 1: LIBRARY (Collections Bento + Feed Cards) -->
+          <div id="masterLibraryView">
+            <div id="collectionsSection">
+              <div class="section-row">
+                <span class="section-heading">Collections</span>
+                <button type="button" id="clearCategoryBtn" class="link-subtle" style="display:none;" onclick="selectCategory('all')">Show all</button>
+              </div>
+              <div id="collectionsGrid" class="collections-grid"></div>
+            </div>
+
+            <div class="section-row">
+              <span id="feedHeading" class="section-heading">Saved Library</span>
+              <span id="feedCountLabel" class="mono-time">0 items</span>
+            </div>
+            <div id="feedList" class="feed-list"></div>
+          </div>
+
+          <!-- VIEW 2: STACK INBOX & BULK DIGEST -->
+          <div id="masterStackView" style="display:none;">
+            <div class="panel-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
+                <div>
+                  <strong style="font-size:0.95rem;">Capture Stack</strong>
+                  <p style="font-size:0.78rem; color:var(--ink-3);">URLs shared from iPhone / Android or stacked for later. Digest all at once.</p>
+                </div>
+                <button type="button" id="ingestStackBtn" class="btn-coral" onclick="ingestStack()">Ingest Stack</button>
+              </div>
+              <div id="stackListContainer"></div>
+            </div>
+
+            <div id="bulkStatusPanel" class="panel-box" style="display:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                <strong id="bulkStatusTitle" style="font-size:0.86rem;">Ingesting...</strong>
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                  <span id="bulkEtaText" class="mono-time">ETA --</span>
+                  <button type="button" id="bulkStopBtn" class="btn-danger-sm" onclick="stopBulkJob()" style="display:none;">Stop</button>
+                </div>
+              </div>
+              <div class="progress-track"><div id="bulkProgressBar" class="progress-fill"></div></div>
+              <div id="bulkStatsCount" class="mono-time" style="margin-bottom:0.6rem;">0 / 0</div>
+              <div id="bulkLogList" style="display:flex; flex-direction:column; gap:0.35rem; max-height:190px; overflow-y:auto;"></div>
+            </div>
+
+            <div class="panel-box">
+              <strong style="font-size:0.9rem; display:block; margin-bottom:0.3rem;">Manual Bulk Paste or Export Upload</strong>
+              <p style="font-size:0.76rem; color:var(--ink-3); margin-bottom:0.7rem;">Paste multiple Reel URLs or drop Instagram's <code>saved_posts.html</code> / <code>.json</code> / <code>.zip</code>.</p>
+              <div id="dropzone" class="dropzone" onclick="document.getElementById('bulkFileInput').click()">
+                <input type="file" id="bulkFileInput" style="display:none;" accept=".html,.json,.zip,.txt" onchange="handleFileSelected(event)">
+                <div id="dropzoneText">Drop export file or click to browse</div>
+              </div>
+              <form id="bulkForm" onsubmit="handleBulkSubmit(event)">
+                <textarea id="bulkUrls" class="dialog-textarea" rows="3" placeholder="https://www.instagram.com/reel/...&#10;https://www.instagram.com/p/..." style="margin-bottom:0.65rem;"></textarea>
+                <button id="bulkSubmitBtn" type="submit" class="btn-ghost" style="width:100%;">Run Batch Digest</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- VIEW 3: DM INBOX -->
+          <div id="masterDmsView" style="display:none;">
+            <div class="section-row">
+              <span class="section-heading">Waiting on DMs</span>
+              <span class="mono-time">Comment-gated reels</span>
+            </div>
+            <div id="dmsContainer" class="feed-list"></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="toast">
-      <span id="toastIcon"></span>
-      <span id="toastMsg">Action completed</span>
+      <!-- RIGHT DETAIL READER PANE -->
+      <section class="detail-pane" aria-label="Note Reader">
+        <div class="reader-toolbar">
+          <div style="display:flex; align-items:center; gap:0.5rem; min-width:0;">
+            <button type="button" class="pill-btn reader-back-mobile" onclick="closeMobileDetail()">← Back</button>
+            <span id="readerCatPill" class="pill-btn" style="cursor:default;">Second Brain</span>
+          </div>
+          <div id="readerActions" style="display:none; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+            <button type="button" class="pill-btn" onclick="copyCurrentMarkdown()">Copy MD</button>
+            <button type="button" id="reextractBtn" class="pill-btn" onclick="reextractCurrentNote()">Re-extract ↻</button>
+            <a id="readerObsidianLink" href="obsidian://open" class="btn-coral" style="padding:0.4rem 0.85rem; font-size:0.78rem; text-decoration:none;">Open in Obsidian ↗</a>
+          </div>
+        </div>
+
+        <div id="readerScroll" class="detail-scroll">
+          <div id="readerEmptyState" class="empty-reader">
+            <h2>Your Reels, Kept Whole.</h2>
+            <p>Select any saved item on the left to read its AI summary, key takeaways, resources, and transcript—or paste a new link from the dock below.</p>
+            <div class="workflow-cards">
+              <div class="workflow-mini">
+                <strong>1. Direct Save Now</strong>
+                <span>Switch the dock to <b>Save Now</b> and tap <b>Paste</b> (or press <code>Cmd+V</code>) to download, transcribe, and write straight to Obsidian.</span>
+              </div>
+              <div class="workflow-mini">
+                <strong>2. Stack &amp; Digest Later</strong>
+                <span>Share Reels from your phone into <b>Stack</b> in &lt;1s, then click <b>Ingest Stack</b> when you sit at your laptop.</span>
+              </div>
+            </div>
+          </div>
+
+          <article id="readerArticle" class="reader-article" style="display:none;"></article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Digext Persistent Bottom Floating Dock -->
+  <div class="floating-dock-wrap">
+    <div class="dock-pill">
+      <button type="button" class="dock-icon-btn" title="Library Home" onclick="openMasterView('library'); selectCategory('all');">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </button>
+
+      <div class="mode-switch" role="group" aria-label="Capture Mode">
+        <button type="button" id="modeStackBtn" class="mode-opt active" onclick="setCaptureMode('stack')">Stack</button>
+        <button type="button" id="modeSaveBtn" class="mode-opt" onclick="setCaptureMode('save')">Save Now</button>
+      </div>
+
+      <button type="button" id="dockPasteBtn" class="btn-coral" onclick="handleSmartPaste()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        <span id="dockPasteLabel">Paste</span>
+      </button>
+
+      <button type="button" class="dock-icon-btn" title="Open manual paste & batch box" onclick="openDialog('pasteDialog')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
     </div>
+
+    <button type="button" class="dock-ask-btn" onclick="openDialog('askDialog')">
+      <span style="color:#c4b5fd;">✦</span>
+      <span>Ask Brain</span>
+    </button>
+  </div>
+
+  <!-- MODAL 1: Manual Paste / Save Dialog (light-dismiss) -->
+  <dialog id="pasteDialog" class="digext-dialog" closedby="any" aria-labelledby="pasteDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="pasteDialogTitle" class="dialog-title">Capture Instagram Link</h2>
+        <button type="button" class="pill-btn" onclick="document.getElementById('pasteDialog').close()">Close</button>
+      </div>
+      <form id="singleSaveForm" onsubmit="handleModalSubmit(event)" style="display:flex; flex-direction:column; gap:0.75rem;">
+        <label for="url" class="sr-only">Instagram URL</label>
+        <input id="url" name="url" type="url" class="dialog-input" placeholder="https://www.instagram.com/reel/..." required autocomplete="off">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <span style="font-size:0.78rem; color:var(--ink-3);">Tip: You can also press <code>Cmd/Ctrl+V</code> anywhere on the page.</span>
+          <div style="display:flex; gap:0.5rem;">
+            <button type="button" class="btn-ghost" onclick="submitUrlFromModal('stack')">Stack for Later</button>
+            <button id="singleSaveBtn" type="submit" class="btn-coral">Save Now</button>
+          </div>
+        </div>
+      </form>
+      <div id="singleSaveResult" style="display:none; padding:0.75rem 0.9rem; border-radius:12px; font-size:0.84rem;"></div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: Ask My Brain RAG Dialog (light-dismiss) -->
+  <dialog id="askDialog" class="digext-dialog" closedby="any" aria-labelledby="askDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="askDialogTitle" class="dialog-title"><span style="color:#c4b5fd;">✦</span> Ask Your Brain</h2>
+        <button type="button" class="pill-btn" onclick="document.getElementById('askDialog').close()">Close</button>
+      </div>
+      <form id="searchForm" onsubmit="handleAskBrain(event)" style="display:flex; gap:0.5rem;">
+        <label for="searchQuery" class="sr-only">Ask your vault</label>
+        <input id="searchQuery" type="text" class="dialog-input" placeholder="e.g. What AI agent tools did I save? or Best protein recipes" required autocomplete="off">
+        <button id="searchSubmitBtn" type="submit" class="btn-coral">Ask</button>
+      </form>
+      <div id="aiResultBox" style="display:none;">
+        <div id="aiAnswerContent" style="font-size:0.9rem; line-height:1.65; color:var(--ink-1); margin-bottom:1rem;"></div>
+        <div id="sourcesHeading" style="font-family:var(--font-mono); font-size:0.7rem; color:var(--ink-3); text-transform:uppercase; margin-bottom:0.5rem;">Cited Notes</div>
+        <div id="sourcesGrid" class="feed-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: Optional Token Unlock Dialog -->
+  <dialog id="authDialog" class="digext-dialog" closedby="any" aria-labelledby="authDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-head">
+        <h2 id="authDialogTitle" class="dialog-title">Unlock InstaBrain</h2>
+        <button type="button" class="pill-btn" onclick="document.getElementById('authDialog').close()">Close</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--ink-2);">This server protects remote endpoints with <code>INSTAFLOW_INGEST_TOKEN</code>. Enter your token once to unlock this browser.</p>
+      <form onsubmit="submitTokenUnlock(event)" style="display:flex; gap:0.5rem;">
+        <input id="authTokenInput" type="password" class="dialog-input" placeholder="Paste INSTAFLOW_INGEST_TOKEN" required>
+        <button type="submit" class="btn-coral">Unlock</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastIcon"></span>
+    <span id="toastMsg">Ready</span>
   </div>
 
   <script>
-    // State
-    let currentTab = 'search';
-    let bulkInterval = null;
-    let selectedBulkFile = null;
+    const state = {
+      notes: [],
+      categories: {},
+      selectedCategory: 'all',
+      selectedType: 'all',
+      masterView: 'library',
+      captureMode: 'stack',
+      selectedNote: null,
+      stackItems: [],
+      dmItems: [],
+      bulkInterval: null,
+      selectedBulkFile: null,
+      lastProcessedCount: -1,
+      bannerDismissed: false,
+    };
 
-    // Initialize
-    document.addEventListener('DOMContentLoaded', () => {
-      fetchStats();
-      fetchDms();
+    // Light-dismiss dialog fallback for Safari (closedby="any")
+    function setupDialogs() {
+      document.querySelectorAll('dialog.digext-dialog').forEach((dialog) => {
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          dialog.addEventListener('click', (event) => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            const inside = (
+              rect.top <= event.clientY &&
+              event.clientY <= rect.top + rect.height &&
+              rect.left <= event.clientX &&
+              event.clientX <= rect.left + rect.width
+            );
+            if (!inside) dialog.close();
+          });
+        }
+      });
+    }
+
+    function safeUrl(raw, allowed = ['http:', 'https:']) {
+      if (!raw) return '#';
+      try {
+        const parsed = new URL(String(raw), window.location.origin);
+        return allowed.includes(parsed.protocol) ? parsed.href : '#';
+      } catch (_) {
+        return '#';
+      }
+    }
+
+    function openDialog(id) {
+      const dlg = document.getElementById(id);
+      if (dlg && !dlg.open) dlg.showModal();
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, options);
+      if (res.status === 401) {
+        openDialog('authDialog');
+        throw new Error('Authentication required');
+      }
+      return res;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      setupDialogs();
+      const savedMode = localStorage.getItem('instabrain_capture_mode');
+      if (savedMode === 'save' || savedMode === 'stack') setCaptureMode(savedMode);
+
+      await refreshAll();
       pollBulkStatus();
     });
 
-    // Segmented Navigation
-    function switchTab(tabId) {
-      currentTab = tabId;
-      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+    // Global Cmd/Ctrl+V paste capture when not typing in an input
+    document.addEventListener('paste', async (event) => {
+      const tag = (event.target && event.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const pasted = event.clipboardData ? event.clipboardData.getData('text') : '';
+      if (pasted && /instagram\.com/i.test(pasted)) {
+        event.preventDefault();
+        await executeUrlAction(pasted.trim(), state.captureMode);
+      }
+    });
 
-      const targetView = document.getElementById(`tab-${tabId}`);
-      if (targetView) targetView.classList.add('active');
-
-      const btnIndex = ['search', 'dms', 'bulk', 'quick'].indexOf(tabId);
-      const buttons = document.querySelectorAll('.segmented-nav .nav-btn');
-      if (buttons[btnIndex]) buttons[btnIndex].classList.add('active');
-
-      if (tabId === 'dms') fetchDms();
-      if (tabId === 'bulk') pollBulkStatus();
+    async function refreshAll() {
+      await Promise.allSettled([fetchStats(), fetchNotes(), fetchQueue(), fetchDms()]);
     }
 
-    // Vault Stats
     async function fetchStats() {
       try {
         const res = await fetch('/api/stats');
         if (!res.ok) return;
         const data = await res.json();
-        const linkEl = document.getElementById('obsidianVaultLink');
-        const textEl = document.getElementById('vaultPillText');
-        if (data.vault_name && textEl) {
-          textEl.textContent = `Obsidian · ${data.vault_name}`;
+        if (data.auth_required && !data.unlocked) {
+          openDialog('authDialog');
+          return;
         }
-        if (data.obsidian_vault_uri && linkEl) {
-          linkEl.href = data.obsidian_vault_uri;
+        document.getElementById('totalNotesBadge').textContent = `${data.total_notes || 0} notes`;
+        document.getElementById('vaultPillText').textContent = data.vault_name ? `Obsidian · ${data.vault_name}` : 'Obsidian';
+        if (data.obsidian_vault_uri) {
+          document.getElementById('obsidianVaultLink').href = safeUrl(data.obsidian_vault_uri, ['obsidian:']);
         }
-        if (data.pending_dms > 0) {
-          const badge = document.getElementById('dmCountBadge');
-          badge.textContent = data.pending_dms;
-          badge.style.display = 'inline-flex';
-        }
-      } catch (e) {
-        console.warn('Failed to load stats', e);
+        const mTypes = data.media_types || {};
+        document.getElementById('cntAll').textContent = data.total_notes || 0;
+        document.getElementById('cntReel').textContent = mTypes.reel || 0;
+        document.getElementById('cntPost').textContent = (mTypes.post || 0) + (mTypes.carousel || 0);
+        document.getElementById('cntDm').textContent = data.pending_dms || 0;
+
+        state.categories = data.categories || {};
+        renderCollections();
+      } catch (err) {
+        console.warn('Stats load error', err);
       }
     }
 
-    // Ask My Brain (Search)
-    async function handleSearch(e) {
+    async function fetchNotes() {
+      try {
+        const res = await apiFetch('/api/notes');
+        if (!res.ok) return;
+        const data = await res.json();
+        state.notes = data.items || [];
+        renderFeed();
+      } catch (err) {
+        console.warn('Notes load error', err);
+      }
+    }
+
+    async function fetchQueue() {
+      try {
+        const res = await apiFetch('/api/queue');
+        if (!res.ok) return;
+        const data = await res.json();
+        state.stackItems = data.items || [];
+        const pending = (data.counts && data.counts.pending) || 0;
+        const ingesting = (data.counts && data.counts.ingesting) || 0;
+        const badgeCount = pending + ingesting;
+
+        document.getElementById('cntStackChip').textContent = badgeCount;
+        const stackBadge = document.getElementById('stackBadge');
+        if (badgeCount > 0) {
+          stackBadge.textContent = badgeCount;
+          stackBadge.style.display = 'inline-flex';
+        } else {
+          stackBadge.style.display = 'none';
+        }
+        renderStack();
+      } catch (err) {
+        console.warn('Queue load error', err);
+      }
+    }
+
+    async function fetchDms() {
+      try {
+        const res = await apiFetch('/api/dms');
+        if (!res.ok) return;
+        const data = await res.json();
+        state.dmItems = data.items || [];
+        const dmBadge = document.getElementById('dmBadge');
+        if (state.dmItems.length > 0) {
+          dmBadge.textContent = state.dmItems.length;
+          dmBadge.style.display = 'inline-flex';
+        } else {
+          dmBadge.style.display = 'none';
+        }
+        renderDms();
+      } catch (err) {
+        console.warn('DM fetch error', err);
+      }
+    }
+
+    function openMasterView(view) {
+      state.masterView = view;
+      document.getElementById('masterLibraryView').style.display = view === 'library' ? 'block' : 'none';
+      document.getElementById('masterStackView').style.display = view === 'stack' ? 'block' : 'none';
+      document.getElementById('masterDmsView').style.display = view === 'dms' ? 'block' : 'none';
+
+      document.getElementById('topStackBtn').classList.toggle('active', view === 'stack');
+      document.getElementById('topDmBtn').classList.toggle('active', view === 'dms');
+
+      if (view === 'stack') fetchQueue();
+      if (view === 'dms') fetchDms();
+    }
+
+    function setFilter(type, el) {
+      openMasterView('library');
+      state.selectedType = type;
+      document.querySelectorAll('.type-chip').forEach((c) => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderFeed();
+    }
+
+    function selectCategory(category) {
+      openMasterView('library');
+      state.selectedCategory = category;
+      document.getElementById('clearCategoryBtn').style.display = category === 'all' ? 'none' : 'inline';
+      renderCollections();
+      renderFeed();
+    }
+
+    function handleLibraryFilter() {
+      if (state.masterView !== 'library') openMasterView('library');
+      renderFeed();
+    }
+
+    function renderCollections() {
+      const grid = document.getElementById('collectionsGrid');
+      const section = document.getElementById('collectionsSection');
+      const entries = Object.entries(state.categories).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = 'block';
+      grid.replaceChildren();
+      entries.slice(0, 8).forEach(([cat, count]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'collection-tile' + (state.selectedCategory === cat ? ' active' : '');
+        btn.onclick = () => selectCategory(state.selectedCategory === cat ? 'all' : cat);
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'collection-name';
+        nameEl.textContent = cat;
+
+        const metaEl = document.createElement('span');
+        metaEl.className = 'collection-meta';
+        metaEl.textContent = `${count} ${count === 1 ? 'note' : 'notes'}`;
+
+        btn.append(nameEl, metaEl);
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderFeed() {
+      const listEl = document.getElementById('feedList');
+      const q = (document.getElementById('librarySearchInput').value || '').trim().toLowerCase();
+
+      const filtered = state.notes.filter((n) => {
+        if (state.selectedCategory !== 'all' && n.category !== state.selectedCategory) return false;
+        if (state.selectedType === 'reel' && n.media_type !== 'reel') return false;
+        if (state.selectedType === 'post' && !['post', 'carousel'].includes(n.media_type)) return false;
+        if (state.selectedType === 'incomplete' && !(n.needs_dm || n.status === 'incomplete')) return false;
+        if (q) {
+          const hay = [
+            n.title || '',
+            n.summary || '',
+            n.creator || '',
+            n.category || '',
+            (n.tags || []).join(' '),
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('feedHeading').textContent = state.selectedCategory === 'all' ? 'Saved Library' : state.selectedCategory;
+      document.getElementById('feedCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
+
+      listEl.replaceChildren();
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'panel-box';
+        empty.style.textAlign = 'center';
+        empty.style.color = 'var(--ink-3)';
+        empty.textContent = state.notes.length === 0
+          ? 'No reels saved yet. Tap Paste below to add your first one.'
+          : 'No notes match this filter.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((n) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'note-card' + (state.selectedNote && state.selectedNote.shortcode === n.shortcode ? ' selected' : '');
+        card.onclick = () => selectNote(n.shortcode);
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+
+        if (n.poster_url) {
+          const img = document.createElement('img');
+          img.className = 'card-thumb';
+          img.src = n.poster_url;
+          img.alt = '';
+          img.loading = 'lazy';
+          top.appendChild(img);
+        }
+
+        const headText = document.createElement('div');
+        headText.className = 'card-head-text';
+
+        const sourceRow = document.createElement('div');
+        sourceRow.className = 'card-source-row';
+
+        const sourceTag = document.createElement('span');
+        sourceTag.className = 'source-tag';
+        sourceTag.textContent = `@${n.creator || 'instagram'} · ${n.category || 'General'}`;
+
+        const st = document.createElement('span');
+        const isDm = Boolean(n.needs_dm || n.status === 'incomplete');
+        st.className = 'status-pill ' + (isDm ? 'dm' : 'saved');
+        st.textContent = isDm ? 'Needs DM' : (n.media_type || 'reel');
+
+        sourceRow.append(sourceTag, st);
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'card-title';
+        titleEl.textContent = n.title || n.shortcode;
+
+        headText.append(sourceRow, titleEl);
+        top.appendChild(headText);
+        card.appendChild(top);
+
+        if (n.summary) {
+          const sum = document.createElement('div');
+          sum.className = 'summary-snippet';
+          const spark = document.createElement('span');
+          spark.className = 'spark-badge';
+          spark.textContent = '✦ Summary';
+          sum.append(spark, document.createTextNode(n.summary));
+          card.appendChild(sum);
+        }
+
+        const foot = document.createElement('div');
+        foot.className = 'card-foot';
+
+        const tagsWrap = document.createElement('div');
+        tagsWrap.className = 'tag-row';
+        (n.tags || []).slice(0, 3).forEach((t) => {
+          const tag = document.createElement('span');
+          tag.className = 'mini-tag';
+          tag.textContent = `#${t}`;
+          tagsWrap.appendChild(tag);
+        });
+
+        const ts = document.createElement('span');
+        ts.className = 'mono-time';
+        ts.textContent = formatRelativeDate(n.updated || n.created);
+
+        foot.append(tagsWrap, ts);
+        card.appendChild(foot);
+        listEl.appendChild(card);
+      });
+    }
+
+    async function selectNote(shortcode) {
+      try {
+        const res = await apiFetch(`/api/notes/${encodeURIComponent(shortcode)}`);
+        if (!res.ok) throw new Error('Could not open note');
+        const note = await res.json();
+        state.selectedNote = note;
+        renderFeed();
+        renderReader(note);
+        document.getElementById('appFrame').classList.add('mobile-detail-open');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function closeMobileDetail() {
+      document.getElementById('appFrame').classList.remove('mobile-detail-open');
+    }
+
+    function renderReader(note) {
+      document.getElementById('readerEmptyState').style.display = 'none';
+      const article = document.getElementById('readerArticle');
+      article.style.display = 'block';
+      document.getElementById('readerActions').style.display = 'flex';
+      document.getElementById('readerCatPill').textContent =
+        note.subcategory ? `${note.category} / ${note.subcategory}` : (note.category || 'General');
+      document.getElementById('readerObsidianLink').href = safeUrl(note.obsidian_uri, ['obsidian:']);
+
+      article.replaceChildren();
+
+      const h1 = document.createElement('h1');
+      h1.className = 'reader-title';
+      h1.textContent = note.topic || note.title || note.shortcode;
+      article.appendChild(h1);
+
+      const byline = document.createElement('div');
+      byline.className = 'reader-byline';
+      const creatorSpan = document.createElement('span');
+      creatorSpan.textContent = `@${note.creator || 'creator'}`;
+      const igLink = document.createElement('a');
+      igLink.href = safeUrl(note.source_url || note.url);
+      igLink.target = '_blank';
+      igLink.rel = 'noopener noreferrer';
+      igLink.textContent = 'View on Instagram ↗';
+      const codeSpan = document.createElement('span');
+      codeSpan.className = 'mono-time';
+      codeSpan.textContent = note.shortcode;
+      byline.append(creatorSpan, document.createTextNode('·'), igLink, document.createTextNode('·'), codeSpan);
+      article.appendChild(byline);
+
+      if (note.summary) {
+        const sumCard = document.createElement('div');
+        sumCard.className = 'reader-summary-card';
+        const badge = document.createElement('span');
+        badge.className = 'spark-badge';
+        badge.textContent = '✦ AI Summary';
+        const p = document.createElement('p');
+        p.textContent = note.summary;
+        sumCard.append(badge, p);
+        article.appendChild(sumCard);
+      }
+
+      if (note.poster_url) {
+        const img = document.createElement('img');
+        img.className = 'reader-poster';
+        img.src = note.poster_url;
+        img.alt = note.topic || 'Saved media';
+        article.appendChild(img);
+      }
+
+      if (note.needs_dm) {
+        const dmBox = document.createElement('div');
+        dmBox.className = 'panel-box';
+        dmBox.style.borderColor = 'rgba(255, 159, 10, 0.35)';
+        const title = document.createElement('strong');
+        title.style.color = 'var(--amber)';
+        title.textContent = `Waiting on DM · Comment "${note.comment_keyword || 'KEYWORD'}"`;
+        const form = document.createElement('form');
+        form.style.marginTop = '0.65rem';
+        form.style.display = 'grid';
+        form.style.gap = '0.5rem';
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const txt = form.querySelector('textarea').value.trim();
+          const file = form.querySelector('input[type="file"]').files[0];
+          await submitDmPayload(note.shortcode, txt, file);
+        };
+        const ta = document.createElement('textarea');
+        ta.className = 'dialog-textarea';
+        ta.rows = 2;
+        ta.placeholder = 'Paste DM link or reply text...';
+        const fi = document.createElement('input');
+        fi.type = 'file';
+        fi.accept = 'image/*';
+        fi.className = 'dialog-input';
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.gap = '0.5rem';
+        const sub = document.createElement('button');
+        sub.type = 'submit';
+        sub.className = 'btn-coral';
+        sub.textContent = 'Merge DM';
+        const dis = document.createElement('button');
+        dis.type = 'button';
+        dis.className = 'btn-ghost';
+        dis.textContent = 'Dismiss';
+        dis.onclick = () => dismissDm(note.shortcode);
+        row.append(sub, dis);
+        form.append(ta, fi, row);
+        dmBox.append(title, form);
+        article.appendChild(dmBox);
+      }
+
+      if (note.claims && note.claims.length) {
+        const sec = document.createElement('div');
+        sec.className = 'reader-section';
+        const h3 = document.createElement('h3');
+        h3.textContent = 'Key Takeaways';
+        const ul = document.createElement('ul');
+        ul.className = 'claims-list';
+        note.claims.forEach((c) => {
+          const li = document.createElement('li');
+          li.textContent = c;
+          ul.appendChild(li);
+        });
+        sec.append(h3, ul);
+        article.appendChild(sec);
+      }
+
+      if (note.resources && note.resources.length) {
+        const sec = document.createElement('div');
+        sec.className = 'reader-section';
+        const h3 = document.createElement('h3');
+        h3.textContent = 'Captured Resources';
+        const grid = document.createElement('div');
+        grid.className = 'resource-grid';
+        note.resources.forEach((r) => {
+          const a = document.createElement('a');
+          a.className = 'resource-card';
+          a.href = safeUrl(r.url);
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          const k = document.createElement('span');
+          k.className = 'resource-kind';
+          k.textContent = r.kind || 'link';
+          const n = document.createElement('strong');
+          n.style.fontSize = '0.86rem';
+          n.textContent = r.name || r.url || 'Link';
+          a.append(k, n);
+          grid.appendChild(a);
+        });
+        sec.append(h3, grid);
+        article.appendChild(sec);
+      }
+
+      if (note.caption) {
+        const det = document.createElement('details');
+        det.className = 'disclosure';
+        const sum = document.createElement('summary');
+        sum.textContent = 'Original Instagram Caption';
+        const p = document.createElement('p');
+        p.textContent = note.caption;
+        det.append(sum, p);
+        article.appendChild(det);
+      }
+
+      if (note.transcript) {
+        const det = document.createElement('details');
+        det.className = 'disclosure';
+        const sum = document.createElement('summary');
+        sum.textContent = 'Spoken Transcript';
+        const p = document.createElement('p');
+        p.textContent = note.transcript;
+        det.append(sum, p);
+        article.appendChild(det);
+      }
+    }
+
+    async function copyCurrentMarkdown() {
+      if (!state.selectedNote || !state.selectedNote.markdown) return;
+      await navigator.clipboard.writeText(state.selectedNote.markdown);
+      showToast('Copied Markdown note', 'success');
+    }
+
+    async function reextractCurrentNote() {
+      if (!state.selectedNote) return;
+      const btn = document.getElementById('reextractBtn');
+      btn.disabled = true;
+      btn.textContent = 'Re-extracting...';
+      try {
+        const res = await apiFetch('/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: state.selectedNote.url || state.selectedNote.source_url, force: true }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to re-extract');
+        showToast('Note updated', 'success');
+        await refreshAll();
+        await selectNote(state.selectedNote.shortcode);
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Re-extract ↻';
+      }
+    }
+
+    // Stack & Capture Actions
+    function setCaptureMode(mode) {
+      state.captureMode = mode;
+      localStorage.setItem('instabrain_capture_mode', mode);
+      document.getElementById('modeStackBtn').classList.toggle('active', mode === 'stack');
+      document.getElementById('modeSaveBtn').classList.toggle('active', mode === 'save');
+      document.getElementById('dockPasteLabel').textContent = mode === 'stack' ? 'Paste to Stack' : 'Paste & Save';
+    }
+
+    async function handleSmartPaste() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = (await navigator.clipboard.readText()).trim();
+          if (text && /instagram\.com/i.test(text)) {
+            await executeUrlAction(text, state.captureMode);
+            return;
+          }
+        }
+      } catch (_) {
+        // Clipboard permission denied or unavailable; open modal smoothly
+      }
+      openDialog('pasteDialog');
+    }
+
+    async function handleModalSubmit(e) {
+      e.preventDefault();
+      await submitUrlFromModal('save');
+    }
+
+    async function submitUrlFromModal(mode) {
+      const url = document.getElementById('url').value.trim();
+      if (!url) return;
+      const resultBox = document.getElementById('singleSaveResult');
+      resultBox.style.display = 'none';
+      const data = await executeUrlAction(url, mode);
+      if (data) {
+        document.getElementById('url').value = '';
+        resultBox.style.display = 'block';
+        resultBox.style.background = 'rgba(63, 224, 166, 0.1)';
+        resultBox.style.border = '1px solid rgba(63, 224, 166, 0.25)';
+        resultBox.textContent = data.message || 'Done!';
+      }
+    }
+
+    async function executeUrlAction(url, mode) {
+      const btn = document.getElementById('dockPasteBtn');
+      const label = document.getElementById('dockPasteLabel');
+      const prevLabel = label.textContent;
+      btn.disabled = true;
+      label.textContent = mode === 'stack' ? 'Stacking...' : 'Saving...';
+
+      try {
+        const endpoint = mode === 'stack' ? '/api/queue' : '/process';
+        const res = await apiFetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, source: 'web' }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Action failed');
+
+        showToast(data.message || (mode === 'stack' ? 'Stacked!' : 'Saved to Obsidian!'), 'success');
+        await refreshAll();
+        if (mode === 'save' && data.shortcode) {
+          await selectNote(data.shortcode);
+        }
+        return data;
+      } catch (err) {
+        showToast(err.message, 'error');
+        return null;
+      } finally {
+        btn.disabled = false;
+        label.textContent = prevLabel;
+      }
+    }
+
+    function renderStack() {
+      const container = document.getElementById('stackListContainer');
+      const items = state.stackItems.filter((i) => i.status === 'pending' || i.status === 'ingesting' || i.status === 'failed');
+      const btn = document.getElementById('ingestStackBtn');
+      const pendingCount = items.filter((i) => i.status === 'pending').length;
+      btn.disabled = pendingCount === 0;
+      btn.textContent = pendingCount > 0 ? `Ingest Stack (${pendingCount})` : 'Stack Empty';
+
+      container.replaceChildren();
+      if (items.length === 0) {
+        const p = document.createElement('p');
+        p.style.fontSize = '0.8rem';
+        p.style.color = 'var(--ink-3)';
+        p.style.marginTop = '0.6rem';
+        p.textContent = 'No pending URLs in your stack. Share a Reel from your phone or switch the dock to Stack.';
+        container.appendChild(p);
+        return;
+      }
+
+      items.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'stack-row';
+
+        const left = document.createElement('div');
+        left.style.minWidth = '0';
+        left.style.flex = '1';
+
+        const urlEl = document.createElement('div');
+        urlEl.className = 'stack-url';
+        urlEl.textContent = item.url;
+
+        const meta = document.createElement('div');
+        meta.className = 'mono-time';
+        meta.textContent = `${item.status} · via ${item.source}${item.error ? ' · ' + item.error : ''}`;
+
+        left.append(urlEl, meta);
+
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'btn-danger-sm';
+        rm.textContent = 'Remove';
+        rm.onclick = () => deleteStackedItem(item.shortcode);
+
+        row.append(left, rm);
+        container.appendChild(row);
+      });
+    }
+
+    async function ingestStack() {
+      try {
+        const res = await apiFetch('/api/queue/ingest', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not start stack ingest');
+        if (!data.started) {
+          showToast(data.message || 'Nothing pending', 'info');
+          return;
+        }
+        showToast(`Ingesting ${data.total} stacked reels...`, 'success');
+        await fetchQueue();
+        pollBulkStatus();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deleteStackedItem(shortcode) {
+      try {
+        const res = await apiFetch(`/api/queue/${encodeURIComponent(shortcode)}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Failed to remove');
+        await fetchQueue();
+        await fetchStats();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // DMs View
+    function renderDms() {
+      const container = document.getElementById('dmsContainer');
+      container.replaceChildren();
+      if (state.dmItems.length === 0) {
+        const box = document.createElement('div');
+        box.className = 'panel-box';
+        box.style.textAlign = 'center';
+        box.style.color = 'var(--ink-3)';
+        box.textContent = 'Inbox zero — no reels waiting on a comment DM.';
+        container.appendChild(box);
+        return;
+      }
+
+      state.dmItems.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'note-card';
+        card.onclick = () => selectNote(item.shortcode);
+
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = item.title || item.shortcode;
+
+        const sub = document.createElement('div');
+        sub.className = 'summary-snippet';
+        sub.textContent = `Comment "${item.comment_keyword || 'KEYWORD'}" · @${item.creator || 'creator'}`;
+
+        card.append(title, sub);
+        container.appendChild(card);
+      });
+    }
+
+    async function submitDmPayload(shortcode, textVal, file) {
+      if (!textVal && !file) {
+        showToast('Paste DM text or upload screenshot', 'error');
+        return;
+      }
+      const fd = new FormData();
+      fd.append('shortcode', shortcode);
+      if (textVal) fd.append('text', textVal);
+      if (file) fd.append('file', file);
+      try {
+        const res = await apiFetch('/api/dms/resolve', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to merge DM');
+        showToast(data.message || 'DM merged!', 'success');
+        await refreshAll();
+        await selectNote(shortcode);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function dismissDm(shortcode) {
+      try {
+        const res = await apiFetch('/api/dms/dismiss', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ shortcode }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to dismiss');
+        showToast('DM tracking dismissed', 'success');
+        await refreshAll();
+        await selectNote(shortcode);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    // Bulk Upload / Batch Paste
+    function handleFileSelected(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      state.selectedBulkFile = f;
+      document.getElementById('dropzoneText').textContent = `Ready: ${f.name} (${Math.round(f.size / 1024)} KB)`;
+    }
+
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer.files.length) {
+        state.selectedBulkFile = e.dataTransfer.files[0];
+        document.getElementById('dropzoneText').textContent = `Ready: ${state.selectedBulkFile.name}`;
+      }
+    });
+
+    async function handleBulkSubmit(e) {
+      e.preventDefault();
+      const urlsText = document.getElementById('bulkUrls').value.trim();
+      if (!state.selectedBulkFile && !urlsText) {
+        showToast('Drop an export file or paste URLs', 'error');
+        return;
+      }
+      const fd = new FormData();
+      if (state.selectedBulkFile) fd.append('file', state.selectedBulkFile);
+      if (urlsText) fd.append('urls', urlsText);
+
+      const btn = document.getElementById('bulkSubmitBtn');
+      btn.disabled = true;
+      try {
+        const res = await apiFetch('/api/bulk', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Batch failed');
+        showToast(`Digesting ${data.total} items...`, 'success');
+        document.getElementById('bulkUrls').value = '';
+        state.selectedBulkFile = null;
+        document.getElementById('dropzoneText').textContent = 'Drop export file or click to browse';
+        pollBulkStatus();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function dismissLiveBanner() {
+      state.bannerDismissed = true;
+      document.getElementById('liveBulkBanner').style.display = 'none';
+    }
+
+    async function pollBulkStatus() {
+      try {
+        const res = await apiFetch('/api/bulk/status');
+        if (!res.ok) return;
+        const data = await res.json();
+        const panel = document.getElementById('bulkStatusPanel');
+        const stopBtn = document.getElementById('bulkStopBtn');
+        const liveBanner = document.getElementById('liveBulkBanner');
+        const livePill = document.getElementById('topLivePill');
+
+        if (!data.is_running && data.total === 0) {
+          panel.style.display = 'none';
+          liveBanner.style.display = 'none';
+          livePill.style.display = 'none';
+          return;
+        }
+        panel.style.display = 'block';
+        const pct = data.progress_percent || 0;
+        const etaLabel = data.eta_seconds > 0
+          ? (data.eta_seconds >= 3600
+              ? `~${(data.eta_seconds / 3600).toFixed(1)}h left`
+              : `~${Math.ceil(data.eta_seconds / 60)}m left`)
+          : 'Finishing';
+
+        document.getElementById('bulkProgressBar').style.width = `${pct}%`;
+        document.getElementById('bulkStatsCount').textContent =
+          `${data.processed} / ${data.total} · ${data.success} saved · ${data.already_saved} cached · ${data.failed} failed`;
+
+        if (data.processed !== state.lastProcessedCount && state.lastProcessedCount !== -1) {
+          fetchStats();
+          fetchNotes();
+        }
+        state.lastProcessedCount = data.processed;
+
+        if (data.is_running) {
+          state.bannerDismissed = false;
+          stopBtn.style.display = 'inline-block';
+          document.getElementById('liveBannerStopBtn').style.display = 'inline-block';
+          document.getElementById('liveBannerDismissBtn').style.display = 'none';
+          liveBanner.style.display = 'block';
+          livePill.style.display = 'inline-flex';
+
+          document.getElementById('topLiveText').textContent = `Live ${data.processed}/${data.total}`;
+          document.getElementById('liveBannerHeadline').textContent =
+            `Live Ingest · ${data.processed} / ${data.total} (${data.success} saved${data.failed ? `, ${data.failed} failed` : ''})`;
+          document.getElementById('liveBannerEta').textContent = etaLabel;
+          document.getElementById('liveBannerCurrent').textContent =
+            data.current_url ? `Now (#${data.current_index}): ${data.current_url}` : 'Processing...';
+          document.getElementById('liveBannerProgress').style.width = `${pct}%`;
+          document.getElementById('liveBannerLast').textContent =
+            data.last_successful_title ? `Last saved: ${data.last_successful_title}` : 'Downloading first reel...';
+
+          document.getElementById('bulkStatusTitle').textContent = `Processing: ${data.current_title || 'Working...'}`;
+          document.getElementById('bulkEtaText').textContent = etaLabel;
+          if (!state.bulkInterval) state.bulkInterval = setInterval(pollBulkStatus, 2000);
+        } else {
+          stopBtn.style.display = 'none';
+          if (data.failsafe_triggered && !state.bannerDismissed) {
+            liveBanner.style.display = 'block';
+            livePill.style.display = 'inline-flex';
+            document.getElementById('liveBannerStopBtn').style.display = 'none';
+            document.getElementById('liveBannerDismissBtn').style.display = 'inline-block';
+            document.getElementById('topLiveText').textContent = `Stopped ${data.processed}/${data.total}`;
+            document.getElementById('liveBannerHeadline').textContent =
+              `Stopped (Failsafe) · ${data.processed} / ${data.total} (${data.success} saved, ${data.failed} failed)`;
+            document.getElementById('liveBannerEta').textContent = 'Paused';
+            document.getElementById('liveBannerCurrent').textContent = data.stopped_reason || 'Stopped after consecutive failures.';
+            document.getElementById('liveBannerProgress').style.width = `${pct}%`;
+            document.getElementById('liveBannerLast').textContent =
+              data.last_successful_title ? `Last saved: ${data.last_successful_title}` : 'Open Details for logs';
+          } else {
+            liveBanner.style.display = 'none';
+            livePill.style.display = 'none';
+          }
+          document.getElementById('bulkStatusTitle').textContent = data.failsafe_triggered ? 'Stopped (Failsafe)' : 'Batch Complete';
+          document.getElementById('bulkEtaText').textContent = 'Done';
+          if (state.bulkInterval) {
+            clearInterval(state.bulkInterval);
+            state.bulkInterval = null;
+          }
+          refreshAll();
+        }
+
+        const logList = document.getElementById('bulkLogList');
+        logList.replaceChildren();
+        (data.items || []).slice().reverse().forEach((item) => {
+          const r = document.createElement('div');
+          r.style.display = 'flex';
+          r.style.justifyContent = 'space-between';
+          r.style.fontSize = '0.75rem';
+          const left = document.createElement('span');
+          left.textContent = item.title || item.shortcode;
+          const right = document.createElement('span');
+          right.className = 'mono-time';
+          right.style.color = item.status === 'failed' ? 'var(--paste)' : 'var(--kept)';
+          right.textContent = `${item.status} (${item.duration_s}s)`;
+          r.append(left, right);
+          logList.appendChild(r);
+        });
+      } catch (_) {}
+    }
+
+    async function stopBulkJob() {
+      await apiFetch('/api/bulk/stop', { method: 'POST' });
+      showToast('Stopping batch...', 'info');
+      pollBulkStatus();
+    }
+
+    // Ask My Brain RAG
+    async function handleAskBrain(e) {
       e.preventDefault();
       const query = document.getElementById('searchQuery').value.trim();
       if (!query) return;
-
       const btn = document.getElementById('searchSubmitBtn');
-      const btnText = document.getElementById('searchBtnText');
-      const resultBox = document.getElementById('aiResultBox');
-      const contentEl = document.getElementById('aiAnswerContent');
-      const sourcesEl = document.getElementById('sourcesGrid');
+      const box = document.getElementById('aiResultBox');
+      const ans = document.getElementById('aiAnswerContent');
+      const grid = document.getElementById('sourcesGrid');
 
       btn.disabled = true;
-      btnText.textContent = 'Thinking...';
-
+      btn.textContent = 'Thinking...';
       try {
-        const res = await fetch('/api/search', {
+        const res = await apiFetch('/api/search', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query }),
@@ -856,381 +2346,103 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Search failed');
 
-        contentEl.innerHTML = renderMarkdown(data.answer);
-        sourcesEl.innerHTML = '';
+        renderSafeAnswer(ans, data.answer || '');
+        grid.replaceChildren();
+        const sources = data.sources || [];
+        document.getElementById('sourcesHeading').style.display = sources.length ? 'block' : 'none';
+        sources.forEach((src) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'note-card';
+          card.onclick = () => {
+            document.getElementById('askDialog').close();
+            selectNote(src.shortcode);
+          };
+          const title = document.createElement('div');
+          title.className = 'card-title';
+          title.textContent = src.title || src.shortcode;
+          const sub = document.createElement('div');
+          sub.className = 'mono-time';
+          sub.textContent = `${src.category || 'General'}${src.creator ? ' · @' + src.creator : ''}`;
+          card.append(title, sub);
+          grid.appendChild(card);
+        });
 
-        if (data.sources && data.sources.length > 0) {
-          data.sources.forEach(src => {
-            const card = document.createElement('div');
-            card.className = 'source-card';
-            card.innerHTML = `
-              <div>
-                <div class="source-title">${escapeHtml(src.title || src.shortcode)}</div>
-                <div class="source-meta">
-                  <span>${escapeHtml(src.category || 'General')}</span>
-                  ${src.creator ? `<span>· @${escapeHtml(src.creator)}</span>` : ''}
-                </div>
-              </div>
-              <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
-                <a href="${src.obsidian_uri}" class="btn-apple-secondary" style="font-size: 0.78rem; padding: 0.35rem 0.65rem;">
-                  Open in Obsidian ↗
-                </a>
-              </div>
-            `;
-            sourcesEl.appendChild(card);
+        box.style.display = 'block';
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ask';
+      }
+    }
+
+    // Safe DOM-based Markdown paragraph/list builder (XSS-proof without innerHTML)
+    function renderSafeAnswer(container, text) {
+      container.replaceChildren();
+      String(text || '').split(/\n{2,}/).forEach((block) => {
+        const lines = block.split('\n').filter(Boolean);
+        if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
+          const ul = document.createElement('ul');
+          ul.style.paddingLeft = '1.2rem';
+          ul.style.marginBottom = '0.75rem';
+          lines.forEach((l) => {
+            const li = document.createElement('li');
+            li.textContent = l.trim().replace(/^[-*]\s+/, '').replace(/\*\*/g, '');
+            ul.appendChild(li);
           });
-          document.querySelector('.sources-heading').style.display = 'block';
+          container.appendChild(ul);
         } else {
-          document.querySelector('.sources-heading').style.display = 'none';
+          const p = document.createElement('p');
+          p.style.marginBottom = '0.75rem';
+          p.textContent = block.replace(/^#+\s*/gm, '').replace(/\*\*/g, '');
+          container.appendChild(p);
         }
-
-        resultBox.style.display = 'block';
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = 'Ask Brain';
-      }
+      });
     }
 
-    // DM Inbox & Manager
-    async function fetchDms() {
-      const container = document.getElementById('dmsContainer');
-      const badge = document.getElementById('dmCountBadge');
-      try {
-        const res = await fetch('/api/dms');
-        const data = await res.json();
-        const items = data.items || [];
-
-        if (items.length === 0) {
-          badge.style.display = 'none';
-          container.innerHTML = `
-            <div class="empty-state">
-              <div class="empty-state-icon">
-                <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
-              </div>
-              <div class="empty-state-title">Inbox Zero</div>
-              <div class="empty-state-desc">All saved reels are complete. No pending comment-for-DM deliveries.</div>
-            </div>
-          `;
-          return;
-        }
-
-        badge.textContent = items.length;
-        badge.style.display = 'inline-flex';
-
-        container.innerHTML = items.map(item => `
-          <div class="dm-card" id="dm-card-${item.shortcode}">
-            <div class="dm-header">
-              <div>
-                <div class="dm-title">${escapeHtml(item.title || item.shortcode)}</div>
-                <div class="dm-creator">Saved from @${escapeHtml(item.creator || 'creator')} · ${escapeHtml(item.category || 'General')}</div>
-              </div>
-              <span class="keyword-pill">Comment "${escapeHtml(item.comment_keyword || 'KEYWORD')}"</span>
-            </div>
-
-            ${item.dm_promise ? `
-              <div class="dm-promise-banner">
-                <strong>What creator promises in DM:</strong> ${escapeHtml(item.dm_promise)}
-              </div>
-            ` : ''}
-
-            <div class="dm-actions-row">
-              <button type="button" class="btn-apple-primary" style="font-size: 0.82rem; padding: 0.5rem 0.9rem;" onclick="toggleDmDrawer('${item.shortcode}')">
-                Deliver DM Response ↓
-              </button>
-              <a href="${item.obsidian_uri}" class="btn-apple-secondary" style="font-size: 0.82rem; padding: 0.5rem 0.9rem;">
-                Open Note in Obsidian ↗
-              </a>
-              <button type="button" class="btn-apple-danger" onclick="dismissDm('${item.shortcode}')">
-                Cancel / Drop Reel
-              </button>
-            </div>
-
-            <!-- Inline Resolve Drawer -->
-            <div id="drawer-${item.shortcode}" class="dm-form-drawer">
-              <form onsubmit="submitDmResolution(event, '${item.shortcode}')" style="display: grid; gap: 0.75rem;">
-                <div>
-                  <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Paste DM Text or Link:</label>
-                  <textarea id="text-${item.shortcode}" class="input-field" rows="2" style="width: 100%;" placeholder="Paste the GitHub link, URL, or message sent in DM..."></textarea>
-                </div>
-                <div>
-                  <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 0.25rem;">Or Upload Screenshot (AI will extract text/links):</label>
-                  <input type="file" id="file-${item.shortcode}" class="input-field" accept="image/*,.pdf" style="padding: 0.45rem;">
-                </div>
-                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-                  <button type="button" class="btn-apple-secondary" onclick="toggleDmDrawer('${item.shortcode}')">Cancel</button>
-                  <button type="submit" class="btn-apple-primary" style="padding: 0.5rem 1rem;">Complete Note</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        `).join('');
-      } catch (err) {
-        console.error('Error fetching DMs', err);
-      }
-    }
-
-    function toggleDmDrawer(shortcode) {
-      const drawer = document.getElementById(`drawer-${shortcode}`);
-      if (drawer) drawer.classList.toggle('open');
-    }
-
-    async function submitDmResolution(e, shortcode) {
+    async function submitTokenUnlock(e) {
       e.preventDefault();
-      const textVal = document.getElementById(`text-${shortcode}`).value.trim();
-      const fileInput = document.getElementById(`file-${shortcode}`);
-      const file = fileInput.files[0];
-
-      if (!textVal && !file) {
-        showToast('Please paste DM text or select a screenshot', 'error');
-        return;
-      }
-
-      const formData = new FormData();
-      formData.append('shortcode', shortcode);
-      if (textVal) formData.append('text', textVal);
-      if (file) formData.append('file', file);
-
+      const token = document.getElementById('authTokenInput').value.trim();
       try {
-        const res = await fetch('/api/dms/resolve', {
-          method: 'POST',
-          body: formData,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to merge DM');
-
-        showToast(data.message || 'Note updated successfully!', 'success');
-        fetchDms();
-        fetchStats();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    }
-
-    async function dismissDm(shortcode) {
-      if (!confirm('Drop DM tracking for this reel? The note will remain in your vault marked complete.')) return;
-      try {
-        const res = await fetch('/api/dms/dismiss', {
+        const res = await fetch('/api/auth/unlock', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ shortcode }),
+          body: JSON.stringify({ token }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to dismiss');
-        showToast('Dropped DM tracking', 'success');
-        fetchDms();
-        fetchStats();
+        if (!res.ok) throw new Error(data.error || 'Invalid token');
+        document.getElementById('authTokenInput').value = '';
+        document.getElementById('authDialog').close();
+        showToast('Unlocked!', 'success');
+        await refreshAll();
       } catch (err) {
         showToast(err.message, 'error');
       }
     }
 
-    // Bulk Ingestion
-    function handleFileSelected(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      selectedBulkFile = file;
-      document.getElementById('dropzoneText').textContent = `Ready: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+    function formatRelativeDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      const diffS = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+      if (diffS < 60) return `${diffS}s ago`;
+      if (diffS < 3600) return `${Math.floor(diffS / 60)}m ago`;
+      if (diffS < 86400) return `${Math.floor(diffS / 3600)}h ago`;
+      if (diffS < 604800) return `${Math.floor(diffS / 86400)}d ago`;
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     }
 
-    // Drag and drop events
-    const dropzone = document.getElementById('dropzone');
-    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      if (e.dataTransfer.files.length) {
-        selectedBulkFile = e.dataTransfer.files[0];
-        document.getElementById('dropzoneText').textContent = `Ready: ${selectedBulkFile.name} (${Math.round(selectedBulkFile.size / 1024)} KB)`;
-      }
-    });
-
-    async function handleBulkSubmit(e) {
-      e.preventDefault();
-      const urlsText = document.getElementById('bulkUrls').value.trim();
-      if (!selectedBulkFile && !urlsText) {
-        showToast('Please select an export file or paste URLs', 'error');
-        return;
-      }
-
-      const formData = new FormData();
-      if (selectedBulkFile) formData.append('file', selectedBulkFile);
-      if (urlsText) formData.append('urls', urlsText);
-
-      const btn = document.getElementById('bulkSubmitBtn');
-      btn.disabled = true;
-
-      try {
-        const res = await fetch('/api/bulk', {
-          method: 'POST',
-          body: formData,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to start bulk import');
-
-        showToast(`Queued ${data.total} reels for background import`, 'success');
-        document.getElementById('bulkUrls').value = '';
-        selectedBulkFile = null;
-        document.getElementById('dropzoneText').textContent = 'Drop your Instagram export file here';
-        pollBulkStatus();
-      } catch (err) {
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function pollBulkStatus() {
-      try {
-        const res = await fetch('/api/bulk/status');
-        const data = await res.json();
-        const panel = document.getElementById('bulkStatusPanel');
-        const stopBtn = document.getElementById('bulkStopBtn');
-        const submitBtn = document.getElementById('bulkSubmitBtn');
-
-        if (!data.is_running && data.total === 0) {
-          panel.style.display = 'none';
-          stopBtn.style.display = 'none';
-          submitBtn.style.display = 'inline-flex';
-          return;
-        }
-
-        panel.style.display = 'block';
-        const percent = data.progress_percent || 0;
-        document.getElementById('bulkProgressBar').style.width = `${percent}%`;
-        document.getElementById('bulkStatsCount').textContent = `Processed ${data.processed} of ${data.total} (${data.success} saved, ${data.already_saved} existing, ${data.failed} failed)`;
-
-        if (data.is_running) {
-          submitBtn.style.display = 'none';
-          stopBtn.style.display = 'inline-flex';
-          document.getElementById('bulkStatusTitle').textContent = `Processing: ${data.current_title || 'Downloading media...'}`;
-          document.getElementById('bulkEtaText').textContent = data.eta_seconds > 0 ? `ETA: ~${Math.ceil(data.eta_seconds / 60)} min` : 'Finalizing...';
-          if (!bulkInterval) bulkInterval = setInterval(pollBulkStatus, 2000);
-        } else {
-          submitBtn.style.display = 'inline-flex';
-          stopBtn.style.display = 'none';
-          document.getElementById('bulkStatusTitle').textContent = 'Bulk Ingestion Finished';
-          document.getElementById('bulkEtaText').textContent = 'Complete';
-          if (bulkInterval) {
-            clearInterval(bulkInterval);
-            bulkInterval = null;
-          }
-          fetchStats();
-        }
-
-        const logList = document.getElementById('bulkLogList');
-        logList.innerHTML = (data.items || []).slice().reverse().map(item => `
-          <div style="font-size: 0.78rem; display: flex; justify-content: space-between; padding: 0.25rem 0.5rem; background: rgba(255,255,255,0.02); border-radius: 6px;">
-            <span><strong>${escapeHtml(item.title || item.shortcode)}</strong> (${escapeHtml(item.category || 'Reel')})</span>
-            <span style="color: ${item.status === 'failed' ? 'var(--apple-red)' : 'var(--apple-mint)'}; font-family: var(--font-mono);">${item.status} (${item.duration_s}s)</span>
-          </div>
-        `).join('');
-
-      } catch (err) {
-        console.warn('Bulk status poll error', err);
-      }
-    }
-
-    async function stopBulkJob() {
-      try {
-        await fetch('/api/bulk/stop', { method: 'POST' });
-        showToast('Stopping ingestion queue...', 'info');
-        pollBulkStatus();
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    // Quick Single Save
-    async function handleSingleSave(e) {
-      e.preventDefault();
-      const url = document.getElementById('url').value.trim();
-      if (!url) return;
-
-      const btn = document.getElementById('singleSaveBtn');
-      const btnText = document.getElementById('saveBtnText');
-      const resultBox = document.getElementById('singleSaveResult');
-
-      btn.disabled = true;
-      btnText.textContent = 'Processing Reel...';
-      resultBox.style.display = 'none';
-
-      try {
-        const res = await fetch('/process', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to process reel');
-
-        resultBox.style.display = 'block';
-        resultBox.style.background = 'rgba(48, 209, 88, 0.1)';
-        resultBox.style.border = '1px solid rgba(48, 209, 88, 0.25)';
-        resultBox.style.color = 'var(--text-primary)';
-        resultBox.innerHTML = `
-          <strong>Saved!</strong> ${escapeHtml(data.message)}<br>
-          <span style="color: var(--text-secondary); font-size: 0.8rem;">Path: ${escapeHtml(data.note_path || '')}</span>
-        `;
-        document.getElementById('url').value = '';
-        showToast('Reel saved to Obsidian', 'success');
-        fetchStats();
-      } catch (err) {
-        resultBox.style.display = 'block';
-        resultBox.style.background = 'rgba(255, 69, 58, 0.1)';
-        resultBox.style.border = '1px solid rgba(255, 69, 58, 0.25)';
-        resultBox.style.color = 'var(--apple-red)';
-        resultBox.textContent = `Error: ${err.message}`;
-        showToast(err.message, 'error');
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = 'Save to Vault';
-      }
-    }
-
-    // Toast Notification helper
+    let toastTimer = null;
     function showToast(message, type = 'info') {
       const toast = document.getElementById('toast');
-      const msg = document.getElementById('toastMsg');
       const icon = document.getElementById('toastIcon');
-
-      msg.textContent = message;
-      icon.innerHTML = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
-      icon.style.color = type === 'success' ? 'var(--apple-mint)' : type === 'error' ? 'var(--apple-red)' : 'var(--apple-blue)';
-
+      document.getElementById('toastMsg').textContent = message;
+      icon.textContent = type === 'success' ? '✓' : type === 'error' ? '✕' : '✦';
+      icon.style.color = type === 'success' ? 'var(--kept)' : type === 'error' ? 'var(--paste)' : '#c4b5fd';
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 3500);
-    }
-
-    // Markdown Renderer
-    function renderMarkdown(text) {
-      if (!text) return '';
-      let html = escapeHtml(text);
-      // Headers
-      html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-      html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-      html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
-      // Bold & Italic
-      html = html.replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>');
-      html = html.replace(/\*(.*?)\*/gim, '<em>$1</em>');
-      // Lists
-      html = html.replace(/^\- (.*$)/gim, '<li>$1</li>');
-      html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
-      // Paragraphs
-      html = html.replace(/\n\n/gim, '<p></p>');
-      return html;
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
     }
   </script>
 </body>

@@ -5,7 +5,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
-from instaflow.config import Settings, database_path, vault_path, work_root
+from instaflow.config import Settings, database_path, gemini_keys, vault_path, work_root
 from instaflow.db import Database
 from instaflow.enrichment.detect import (
     caption_asks_for_dm,
@@ -17,7 +17,14 @@ from instaflow.enrichment.gemini import GeminiEnricher, GroqTranscriber
 from instaflow.errors import EmptyDownloadError, EnrichmentError, InstaFlowError, NotFoundError
 from instaflow.export.indexes import ensure_vault, rebuild_indexes
 from instaflow.export.writer import VaultWriter
-from instaflow.ingestion.download import VIDEO_EXT, ToolDownloader
+from instaflow.ingestion.download import (
+    VIDEO_EXT,
+    ToolDownloader,
+    infer_media_type,
+    list_media,
+    metadata_from_dir,
+    subtitles_from_dir,
+)
 from instaflow.ingestion.media import extract_audio, extract_frames, poster_frame
 from instaflow.ingestion.oembed import resolve_url
 from instaflow.ingestion.urls import UrlError, canonical_url, parse_shortcode
@@ -55,14 +62,28 @@ class Pipeline:
             return self._finish_existing(note, relative)
 
         work = work_root(self.settings) / shortcode
-        if work.exists():
-            shutil.rmtree(work)
-        work.mkdir(parents=True, exist_ok=True)
-        try:
-            raw = self.downloader.download(source_url, shortcode, work)
-        except EmptyDownloadError:
-            shutil.rmtree(work, ignore_errors=True)
-            raise
+        cached_files = list_media(work) if (work.exists() and not force) else []
+        if cached_files:
+            log.info("Reusing cached download in %s", work)
+            creator, caption = metadata_from_dir(work)
+            raw = RawPost(
+                url=source_url,
+                shortcode=shortcode,
+                media_type=infer_media_type(source_url, cached_files),
+                creator=creator,
+                caption=caption,
+                local_files=cached_files,
+                transcript=subtitles_from_dir(work),
+            )
+        else:
+            if work.exists():
+                shutil.rmtree(work)
+            work.mkdir(parents=True, exist_ok=True)
+            try:
+                raw = self.downloader.download(source_url, shortcode, work)
+            except EmptyDownloadError:
+                shutil.rmtree(work, ignore_errors=True)
+                raise
         if not raw.local_files:
             shutil.rmtree(work, ignore_errors=True)
             raise EmptyDownloadError(
@@ -85,6 +106,8 @@ class Pipeline:
         path = self.writer.write(note, source_files=sources, previous_relative=previous_path)
         relative = path.relative_to(self.vault).as_posix()
         self.db.upsert(note, relative)
+        if hasattr(self.db, "mark_inbox_status"):
+            self.db.mark_inbox_status(shortcode, "done")
         rebuild_indexes(self.vault)
         if self.settings.delete_download_cache:
             shutil.rmtree(work, ignore_errors=True)
@@ -172,6 +195,8 @@ class Pipeline:
             path = self.writer.write(note, source_files=None, previous_relative=relative)
             relative = path.relative_to(self.vault).as_posix()
             self.db.upsert(note, relative)
+        if hasattr(self.db, "mark_inbox_status"):
+            self.db.mark_inbox_status(note.shortcode, "done")
         rebuild_indexes(self.vault)
         return JobResult(
             note=note,
@@ -196,9 +221,14 @@ class Pipeline:
             if path.suffix.lower() not in VIDEO_EXT:
                 kept.append(path)
                 continue
-            poster = poster_frame(path, work / f"{path.stem}-poster.jpg")
-            if poster is not None:
+            if raw.frame_paths and raw.frame_paths[0].is_file():
+                poster = work / f"{path.stem}-poster.jpg"
+                shutil.copy2(raw.frame_paths[0], poster)
                 kept.append(poster)
+            else:
+                poster = poster_frame(path, work / f"{path.stem}-poster.jpg")
+                if poster is not None:
+                    kept.append(poster)
         return kept or list(raw.local_files)
 
     def _compose(self, raw: RawPost, enriched: EnrichedPost, previous: ProcessedNote | None) -> ProcessedNote:
@@ -275,12 +305,19 @@ def build_pipeline(settings: Settings) -> Pipeline:
     transcriber = None
     if settings.groq_api_key:
         transcriber = GroqTranscriber(settings.groq_api_key, settings.groq_model)
+    cookies_file = settings.cookies_file or None
+    keys = gemini_keys(settings)
     return Pipeline(
         settings=settings,
         db=Database(database_path(settings)),
-        downloader=ToolDownloader(settings.cookies_browser),
-        enricher=GeminiEnricher(settings.gemini_api_key, settings.gemini_model, transcriber),
+        downloader=ToolDownloader(settings.cookies_browser, cookies_file=cookies_file),
+        enricher=GeminiEnricher(keys or settings.gemini_api_key, settings.gemini_model, transcriber),
         writer=VaultWriter(vault_path(settings), discard_video=settings.discard_video_attachment),
+        resolver=lambda url: resolve_url(
+            url,
+            cookies_browser=settings.cookies_browser or None,
+            cookies_file=cookies_file,
+        ),
     )
 
 

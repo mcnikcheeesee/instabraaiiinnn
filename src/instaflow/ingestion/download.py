@@ -21,37 +21,41 @@ MEDIA_EXT = IMAGE_EXT | VIDEO_EXT
 _GENERIC_CAPTIONS = {"instagram", "reel", "reels", "post", "watch this reel"}
 
 
-def gallery_dl_cmd(url: str, dest: Path, browser: str) -> list[str]:
-    return [
-        "gallery-dl",
-        "--cookies-from-browser",
-        browser,
-        "--directory",
-        str(dest),
-        "--write-metadata",
-        "--no-mtime",
-        url,
-    ]
+def _cookie_args(browser: str | None, cookies_file: str | None = None) -> list[str]:
+    if cookies_file and Path(cookies_file).is_file():
+        return ["--cookies", cookies_file]
+    if browser:
+        return ["--cookies-from-browser", browser]
+    return []
 
 
-def yt_dlp_cmd(url: str, dest: Path, browser: str) -> list[str]:
-    return [
-        "yt-dlp",
-        "--cookies-from-browser",
-        browser,
-        "--no-mtime",
-        "--no-playlist",
-        "-P",
-        str(dest),
-        "-o",
-        "%(id)s.%(ext)s",
-        "--write-info-json",
-        "--write-subs",
-        "--write-auto-subs",
-        "--sub-langs",
-        "en.*,en",
-        url,
-    ]
+def gallery_dl_cmd(url: str, dest: Path, browser: str | None, cookies_file: str | None = None) -> list[str]:
+    cmd = ["gallery-dl"]
+    cmd.extend(_cookie_args(browser, cookies_file))
+    cmd.extend(["--directory", str(dest), "--write-metadata", "--no-mtime", url])
+    return cmd
+
+
+def yt_dlp_cmd(url: str, dest: Path, browser: str | None, cookies_file: str | None = None) -> list[str]:
+    cmd = ["yt-dlp"]
+    cmd.extend(_cookie_args(browser, cookies_file))
+    cmd.extend(
+        [
+            "--no-mtime",
+            "--no-playlist",
+            "-P",
+            str(dest),
+            "-o",
+            "%(id)s.%(ext)s",
+            "--write-info-json",
+            "--write-subs",
+            "--write-auto-subs",
+            "--sub-langs",
+            "en.*,en",
+            url,
+        ]
+    )
+    return cmd
 
 
 def list_media(dest: Path) -> list[Path]:
@@ -121,32 +125,44 @@ def infer_media_type(url: str, files: list[Path]) -> MediaType:
 class ToolDownloader:
     """Download with gallery-dl, then yt-dlp. A URL string is never treated as a file."""
 
-    def __init__(self, browser: str, runner=None, oembed=fetch_oembed):
+    def __init__(self, browser: str, runner=None, oembed=fetch_oembed, cookies_file: str | None = None):
         self.browser = browser
         self.runner = runner or _default_runner
         self.oembed = oembed
+        self.cookies_file = cookies_file
 
     def download(self, url: str, shortcode: str, dest: Path) -> RawPost:
         dest.mkdir(parents=True, exist_ok=True)
-        meta = self._oembed(url)
         errors: list[str] = []
 
-        self._run(gallery_dl_cmd(url, dest, self.browser), errors)
-        files = list_media(dest)
-        if not files:
-            self._run(yt_dlp_cmd(url, dest, self.browser), errors)
+        files: list[Path] = []
+        attempts = [
+            gallery_dl_cmd(url, dest, self.browser, self.cookies_file),
+            yt_dlp_cmd(url, dest, self.browser, self.cookies_file),
+        ]
+        if self.browser or self.cookies_file:
+            attempts.extend([
+                gallery_dl_cmd(url, dest, None, None),
+                yt_dlp_cmd(url, dest, None, None),
+            ])
+        for cmd in attempts:
+            self._run(cmd, errors)
             files = list_media(dest)
+            if files:
+                break
         if not files:
             detail = errors[-1] if errors else "both tools exited without a media file"
             raise EmptyDownloadError(
-                "Instagram returned no media file (gallery-dl, then yt-dlp). "
+                "Instagram returned no media file (gallery-dl, then yt-dlp, with and without cookies). "
                 f"Stay logged in in the {self.browser} profile these tools read cookies from. "
                 f"Last error: {detail}"
             )
 
         creator, caption = metadata_from_dir(dest)
-        creator = creator or _clean_creator(meta.get("author_name"))
-        caption = caption or _clean_caption(meta.get("title"))
+        if not creator or not caption:
+            meta = self._oembed(url)
+            creator = creator or _clean_creator(meta.get("author_name"))
+            caption = caption or _clean_caption(meta.get("title"))
         subs = subtitles_from_dir(dest)
         return RawPost(
             url=url,
@@ -196,7 +212,7 @@ def _default_runner(cmd: list[str]):
         cmd,
         capture_output=True,
         text=True,
-        timeout=180,
+        timeout=45,
         check=False,
         env=env,
     )

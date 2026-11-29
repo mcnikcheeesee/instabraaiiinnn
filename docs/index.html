@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#050506">
+  <title>InstaBrain · Interactive Sample Preview</title>
+  <meta name="description" content="Interactive sample preview of InstaBrain: multimodal Instagram Reels-to-Obsidian AI pipeline and Ask Brain RAG workspace.">
+  <style>
+    :root {
+      color-scheme: dark;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+      --bg-canvas: #050506;
+      --bg-pane: #0b0c10;
+      --bg-card: #14151b;
+      --bg-card-hover: #1a1c24;
+      --bg-elevated: #1c1d25;
+      --bg-glass: rgba(22, 23, 30, 0.86);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+
+      --ink-1: #f5f6f8;
+      --ink-2: #b9c0cc;
+      --ink-3: #8991a3;
+
+      --paste: #ff4b4b;
+      --paste-hover: #ff6262;
+      --paste-ink: #ffffff;
+      --kept: #3fe0a6;
+      --amber: #ff9f0a;
+      --focus-blue: #5b8cff;
+      --summary-start: #8b5cf6;
+
+      --r-card: 16px;
+      --r-tile: 18px;
+      --r-pill: 9999px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --scrollbar-thumb: #2b2d38;
+      --scrollbar-track: transparent;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+      accent-color: var(--paste);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      .scroller {
+        scrollbar-width: auto;
+      }
+      .scroller::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      .scroller::-webkit-scrollbar-thumb {
+        background: var(--scrollbar-thumb);
+        border-radius: 999px;
+      }
+      .scroller::-webkit-scrollbar-track {
+        background: var(--scrollbar-track);
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(255, 75, 75, 0.3);
+      color: #ffffff;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus-blue);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1px 1px at 14% 22%, rgba(255, 255, 255, 0.45) 0, transparent 100%),
+        radial-gradient(1.2px 1.2px at 42% 11%, rgba(255, 255, 255, 0.35) 0, transparent 100%),
+        radial-gradient(1px 1px at 78% 18%, rgba(255, 255, 255, 0.5) 0, transparent 100%),
+        radial-gradient(1px 1px at 91% 52%, rgba(255, 255, 255, 0.3) 0, transparent 100%),
+        radial-gradient(1.3px 1.3px at 26% 74%, rgba(255, 255, 255, 0.32) 0, transparent 100%),
+        radial-gradient(1px 1px at 63% 84%, rgba(255, 255, 255, 0.4) 0, transparent 100%),
+        radial-gradient(800px 420px at 50% -10%, rgba(99, 102, 241, 0.09), transparent 70%);
+    }
+
+    .app-frame {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 1480px;
+      margin-inline: auto;
+    }
+
+    /* Preview Context Banner */
+    .preview-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.48rem 1.25rem;
+      background: linear-gradient(90deg, rgba(255, 75, 75, 0.14), rgba(139, 92, 246, 0.14));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.78rem;
+      color: var(--ink-2);
+      flex-shrink: 0;
+    }
+
+    .preview-strip strong { color: var(--ink-1); }
+
+    .preview-strip-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.8rem 1.25rem;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(5, 5, 6, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--ink-1);
+      min-inline-size: 0;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #1b1d26, #101116);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--paste);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-count {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      margin-inline-start: 0.2rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.42rem 0.82rem;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), color 0.18s var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--border-strong);
+      color: var(--ink-1);
+    }
+
+    .pill-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: var(--ink-1);
+    }
+
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--kept);
+      box-shadow: 0 0 8px rgba(63, 224, 166, 0.55);
+    }
+
+    .count-chip {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.1rem 0.42rem;
+      border-radius: var(--r-pill);
+      background: var(--amber);
+      color: #000000;
+      line-height: 1.2;
+    }
+
+    .count-chip.coral {
+      background: var(--paste);
+      color: #ffffff;
+    }
+
+    /* Master-Detail Split Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 430px) 1fr;
+      flex: 1;
+      min-block-size: 0;
+      overflow: hidden;
+    }
+
+    .master-pane {
+      display: flex;
+      flex-direction: column;
+      border-inline-end: 1px solid var(--border-hairline);
+      background: rgba(11, 12, 16, 0.65);
+      min-block-size: 0;
+      min-inline-size: 0;
+      overflow: hidden;
+    }
+
+    .master-scroll {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+      padding: 1rem 1rem 6.5rem;
+    }
+
+    .detail-pane {
+      display: flex;
+      flex-direction: column;
+      background: rgba(5, 5, 6, 0.4);
+      min-block-size: 0;
+      min-inline-size: 0;
+      overflow: hidden;
+    }
+
+    .detail-scroll {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+      padding: 1.5rem 2rem 7rem;
+    }
+
+    .filter-search {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 13px;
+      padding: 0.55rem 0.85rem;
+      margin-block-end: 0.85rem;
+    }
+
+    .filter-search:focus-within {
+      border-color: var(--focus-blue);
+    }
+
+    .filter-search input {
+      flex: 1;
+      min-inline-size: 0;
+      background: transparent;
+      border: none;
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .filter-search input::placeholder {
+      color: var(--ink-3);
+    }
+
+    .type-strip {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-block-end: 1rem;
+    }
+
+    .type-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.34rem 0.68rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      color: var(--ink-2);
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s var(--ease-out);
+    }
+
+    .type-chip:hover {
+      border-color: var(--border-strong);
+      color: var(--ink-1);
+    }
+
+    .type-chip.active {
+      background: var(--ink-1);
+      color: #050506;
+      border-color: var(--ink-1);
+    }
+
+    .type-chip .mono-n {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      opacity: 0.75;
+    }
+
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0.9rem 0 0.55rem;
+    }
+
+    .section-heading {
+      font-size: 0.85rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      color: var(--ink-1);
+    }
+
+    .link-subtle {
+      background: none;
+      border: none;
+      color: var(--ink-3);
+      font-size: 0.76rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+
+    .link-subtle:hover { color: var(--ink-1); }
+
+    .collections-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+      margin-block-end: 1.15rem;
+    }
+
+    .collection-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0.85rem;
+      min-block-size: 80px;
+      border-radius: var(--r-tile);
+      border: 1px solid var(--border-hairline);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.05) 0%, var(--bg-card) 75%);
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink-1);
+      transition: transform 0.16s var(--ease-out), border-color 0.16s var(--ease-out);
+      overflow: hidden;
+    }
+
+    .collection-tile:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-strong);
+    }
+
+    .collection-tile.active {
+      border-color: var(--paste);
+      background: linear-gradient(160deg, rgba(255, 75, 75, 0.14) 0%, var(--bg-card) 85%);
+    }
+
+    .collection-name {
+      font-size: 0.86rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .collection-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-3);
+      margin-block-start: 0.35rem;
+    }
+
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .note-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      padding: 0.9rem;
+      border-radius: var(--r-card);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      inline-size: 100%;
+      transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+    }
+
+    .note-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .note-card.selected {
+      background: var(--bg-elevated);
+      border-color: rgba(255, 75, 75, 0.68);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+    }
+
+    .card-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #0d0e13;
+      border: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .card-head-text {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .card-source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      margin-block-end: 0.2rem;
+    }
+
+    .source-tag {
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-inline-size: 0;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: var(--r-pill);
+      border: 1px solid transparent;
+      flex-shrink: 0;
+    }
+
+    .status-pill.saved {
+      color: var(--kept);
+      background: rgba(63, 224, 166, 0.1);
+      border-color: rgba(63, 224, 166, 0.22);
+    }
+
+    .status-pill.dm {
+      color: var(--amber);
+      background: rgba(255, 159, 10, 0.12);
+      border-color: rgba(255, 159, 10, 0.28);
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--ink-1);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-clamp: 2;
+      overflow: clip;
+    }
+
+    .summary-snippet {
+      font-size: 0.8rem;
+      color: var(--ink-2);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-clamp: 2;
+      overflow: clip;
+    }
+
+    .spark-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.68rem;
+      font-weight: 650;
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(99, 102, 241, 0.22));
+      color: #c4b5fd;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      margin-inline-end: 0.35rem;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .tag-row {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+      overflow: clip;
+      max-block-size: 22px;
+    }
+
+    .mini-tag {
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      padding: 0.08rem 0.42rem;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .mono-time {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .panel-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-card);
+      padding: 1rem;
+      margin-block-end: 0.9rem;
+    }
+
+    .stack-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border-hairline);
+      margin-block-start: 0.5rem;
+    }
+
+    .stack-url {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-inline-size: 0;
+    }
+
+    .btn-coral {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      background: var(--paste);
+      color: var(--paste-ink);
+      border: none;
+      border-radius: var(--r-pill);
+      padding: 0.52rem 1rem;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.16s var(--ease-out), transform 0.14s var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .btn-coral:hover { background: var(--paste-hover); }
+    .btn-coral:active { transform: scale(0.97); }
+    .btn-coral:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-1);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--r-pill);
+      padding: 0.45rem 0.85rem;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--border-strong);
+    }
+
+    /* Right Reader Pane */
+    .reader-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1.5rem;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(11, 12, 16, 0.5);
+      flex-shrink: 0;
+    }
+
+    .reader-back-mobile { display: none; }
+
+    .reader-article {
+      max-inline-size: 72ch;
+      margin-inline: auto;
+    }
+
+    .reader-title {
+      font-size: 1.6rem;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      margin-block-end: 0.65rem;
+      text-wrap: balance;
+    }
+
+    .reader-byline {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      font-size: 0.84rem;
+      color: var(--ink-3);
+      margin-block-end: 1.25rem;
+    }
+
+    .reader-byline a {
+      color: var(--ink-2);
+      text-decoration: none;
+    }
+
+    .reader-byline a:hover {
+      color: var(--ink-1);
+      text-decoration: underline;
+    }
+
+    .reader-summary-card {
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.11), rgba(20, 21, 27, 0.95));
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      border-radius: var(--r-card);
+      padding: 1.05rem 1.2rem;
+      margin-block-end: 1.35rem;
+    }
+
+    .reader-summary-card p {
+      margin-block-start: 0.45rem;
+      color: var(--ink-1);
+      font-size: 0.96rem;
+      line-height: 1.6;
+    }
+
+    .reader-poster {
+      display: block;
+      inline-size: 100%;
+      max-block-size: 360px;
+      object-fit: cover;
+      border-radius: var(--r-card);
+      border: 1px solid var(--border-hairline);
+      margin-block-end: 1.35rem;
+      background: #0d0e13;
+    }
+
+    .reader-section { margin-block-end: 1.4rem; }
+
+    .reader-section h3 {
+      font-size: 0.92rem;
+      font-weight: 650;
+      color: var(--ink-2);
+      margin-block-end: 0.55rem;
+    }
+
+    .claims-list {
+      display: grid;
+      gap: 0.45rem;
+      list-style: none;
+    }
+
+    .claims-list li {
+      padding: 0.65rem 0.85rem;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.92rem;
+      color: var(--ink-1);
+    }
+
+    .resource-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .resource-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 0.75rem 0.85rem;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      text-decoration: none;
+      color: var(--ink-1);
+    }
+
+    .resource-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .resource-kind {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      color: var(--kept);
+    }
+
+    details.disclosure {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      margin-block-end: 0.75rem;
+    }
+
+    details.disclosure summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    details.disclosure p {
+      margin-block-start: 0.7rem;
+      font-size: 0.86rem;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+
+    /* Floating Bottom Dock */
+    .floating-dock-wrap {
+      position: fixed;
+      inset-inline-start: 50%;
+      inset-block-end: max(1rem, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      max-inline-size: calc(100% - 1.5rem);
+    }
+
+    .dock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem;
+      border-radius: var(--r-pill);
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+    }
+
+    .dock-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--ink-1);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .dock-icon-btn:hover { background: rgba(255, 255, 255, 0.13); }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: var(--r-pill);
+      padding: 2px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .mode-opt {
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.32rem 0.62rem;
+      border-radius: var(--r-pill);
+      cursor: pointer;
+    }
+
+    .mode-opt.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--ink-1);
+    }
+
+    .dock-ask-btn {
+      height: 48px;
+      padding: 0 1.05rem;
+      border-radius: var(--r-pill);
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-1);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+    }
+
+    .dock-ask-btn:hover { background: rgba(34, 36, 46, 0.92); }
+
+    /* Native Modals (following modern-web-guidance dialog rules) */
+    dialog.digext-dialog {
+      margin: auto;
+      inline-size: min(720px, calc(100% - 1.5rem));
+      max-block-size: 86dvh;
+      border-radius: 22px;
+      border: 1px solid var(--border-strong);
+      background: #121319;
+      color: var(--ink-1);
+      padding: 0;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.82);
+      overflow: hidden;
+    }
+
+    dialog.digext-dialog.wide {
+      inline-size: min(980px, calc(100% - 1.5rem));
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-inner {
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-block-size: 86dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .dialog-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .dialog-input, .dialog-textarea {
+      inline-size: 100%;
+      background: #090a0d;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 0.75rem 0.95rem;
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+    }
+
+    .prompt-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .prompt-pill {
+      padding: 0.36rem 0.7rem;
+      border-radius: var(--r-pill);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      background: rgba(139, 92, 246, 0.12);
+      color: #d8ccff;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .prompt-pill:hover {
+      background: rgba(139, 92, 246, 0.24);
+    }
+
+    .gallery-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .gallery-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 14px;
+      padding: 0.85rem;
+    }
+
+    .gallery-card img {
+      display: block;
+      inline-size: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline);
+      margin-block-start: 0.5rem;
+    }
+
+    .toast {
+      position: fixed;
+      inset-block-start: 4.8rem;
+      inset-inline-end: 1.25rem;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: #1b1d26;
+      border: 1px solid var(--border-strong);
+      color: var(--ink-1);
+      padding: 0.68rem 1rem;
+      border-radius: 12px;
+      font-size: 0.84rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 959px) {
+      .workspace { grid-template-columns: 1fr; }
+      .detail-pane { display: none; }
+      .app-frame.mobile-detail-open .master-pane { display: none; }
+      .app-frame.mobile-detail-open .detail-pane { display: flex; }
+      .reader-back-mobile { display: inline-flex; }
+      .detail-scroll { padding: 1.1rem 1.1rem 6.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true"></div>
+
+  <div id="appFrame" class="app-frame">
+    <!-- Interactive Demo Context Strip -->
+    <div class="preview-strip">
+      <span><strong>Interactive Sample Preview</strong> · Showing 16 curated AI &amp; Web Dev notes from Manik Panjolia's 1,723-Reel library (Click any note or try <strong>✦ Ask Brain</strong>)</span>
+      <div class="preview-strip-actions">
+        <button type="button" class="pill-btn" onclick="openDialog('screenshotsDialog')">Live 1,721-Note Screenshots</button>
+        <a href="https://github.com/mcnikcheeesee/instabraaiiinnn" target="_blank" rel="noopener noreferrer" class="pill-btn">GitHub Repo ↗</a>
+      </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="topbar">
+      <a href="#top" class="brand" onclick="openMasterView('library'); selectCategory('all'); return false;">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a9 9 0 0 0-9 9c0 3.7 2.2 6.87 5.36 8.28L12 22l3.64-2.72A9 9 0 0 0 12 2zm-1 13.5v-7l6 3.5-6 3.5z"/></svg>
+        </div>
+        <span class="brand-name">InstaBrain</span>
+        <span id="totalNotesBadge" class="brand-count">16 sample / 1,723 total</span>
+      </a>
+
+      <div class="topbar-actions">
+        <button type="button" id="topStackBtn" class="pill-btn" onclick="openMasterView('stack')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>Stack</span>
+          <span id="stackBadge" class="count-chip coral">2</span>
+        </button>
+
+        <button type="button" id="topDmBtn" class="pill-btn" onclick="openMasterView('dms')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>DMs</span>
+          <span id="dmBadge" class="count-chip">3</span>
+        </button>
+
+        <button type="button" class="pill-btn" onclick="openDialog('askDialog')">
+          <span class="dot-live"></span>
+          <span>✦ Ask Brain</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Master-Detail Split Workspace -->
+    <main class="workspace">
+      <section class="master-pane" aria-label="Library and Capture Stack">
+        <div class="master-scroll scroller">
+          <div class="filter-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8991a3" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="librarySearchInput" type="search" placeholder="Filter notes, tags, @creators..." oninput="handleLibraryFilter()" autocomplete="off">
+          </div>
+
+          <div class="type-strip" role="tablist" aria-label="Filter Library">
+            <button type="button" class="type-chip active" data-type="all" onclick="setFilter('all', this)">All <span id="cntAll" class="mono-n">16</span></button>
+            <button type="button" class="type-chip" data-type="reel" onclick="setFilter('reel', this)">Reels <span id="cntReel" class="mono-n">13</span></button>
+            <button type="button" class="type-chip" data-type="post" onclick="setFilter('post', this)">Posts <span id="cntPost" class="mono-n">3</span></button>
+            <button type="button" class="type-chip" data-type="incomplete" onclick="setFilter('incomplete', this)">Needs DM <span id="cntDm" class="mono-n">3</span></button>
+            <button type="button" class="type-chip" onclick="openMasterView('stack')">Stack <span id="cntStackChip" class="mono-n">2</span></button>
+          </div>
+
+          <div id="masterLibraryView">
+            <div class="section-row">
+              <span class="section-heading">Collections</span>
+              <button type="button" id="clearCategoryBtn" class="link-subtle" style="display:none;" onclick="selectCategory('all')">Show all</button>
+            </div>
+            <div id="collectionsGrid" class="collections-grid"></div>
+
+            <div class="section-row">
+              <span id="feedHeading" class="section-heading">Curated Preview</span>
+              <span id="feedCountLabel" class="mono-time">16 items</span>
+            </div>
+            <div id="feedList" class="feed-list"></div>
+          </div>
+
+          <div id="masterStackView" style="display:none;">
+            <div class="panel-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-block-end:0.4rem;">
+                <div>
+                  <strong style="font-size:0.95rem;">Capture Stack (&lt;1s Mobile Queue)</strong>
+                  <p style="font-size:0.78rem; color:var(--ink-3);">URLs shared from iPhone / Android Share Sheet queue instantly in SQLite without blocking on downloads.</p>
+                </div>
+                <button type="button" class="btn-coral" onclick="simulateStackIngest()">Simulate Ingest</button>
+              </div>
+              <div id="stackListContainer"></div>
+            </div>
+          </div>
+
+          <div id="masterDmsView" style="display:none;">
+            <div class="section-row">
+              <span class="section-heading">Waiting on DMs</span>
+              <span class="mono-time">Comment-gated reels</span>
+            </div>
+            <div id="dmsContainer" class="feed-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-pane" aria-label="Note Reader">
+        <div class="reader-toolbar">
+          <div style="display:flex; align-items:center; gap:0.5rem; min-inline-size:0;">
+            <button type="button" class="pill-btn reader-back-mobile" onclick="closeMobileDetail()">← Back</button>
+            <span id="readerCatPill" class="pill-btn" style="cursor:default;">AI &amp; Tech</span>
+          </div>
+          <div id="readerActions" style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+            <button type="button" class="pill-btn" onclick="copyCurrentMarkdown()">Copy Markdown</button>
+            <a id="readerSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-coral" style="padding:0.4rem 0.85rem; font-size:0.78rem;">View Original Reel ↗</a>
+          </div>
+        </div>
+
+        <div class="detail-scroll scroller">
+          <article id="readerArticle" class="reader-article"></article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Persistent Bottom Floating Dock -->
+  <div class="floating-dock-wrap">
+    <div class="dock-pill">
+      <button type="button" class="dock-icon-btn" title="Library Home" onclick="openMasterView('library'); selectCategory('all');">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </button>
+      <div class="mode-switch" role="group" aria-label="Capture Mode">
+        <button type="button" id="modeStackBtn" class="mode-opt active" onclick="setCaptureMode('stack')">Stack</button>
+        <button type="button" id="modeSaveBtn" class="mode-opt" onclick="setCaptureMode('save')">Save Now</button>
+      </div>
+      <button type="button" class="btn-coral" onclick="openDialog('pasteDialog')">+ Try Capture Demo</button>
+    </div>
+
+    <button type="button" class="dock-ask-btn" onclick="openDialog('askDialog')">
+      <span style="color:#c4b5fd;">✦</span>
+      <span>Ask Brain</span>
+    </button>
+  </div>
+
+  <!-- MODAL 1: Simulated Stack Capture Demo -->
+  <dialog id="pasteDialog" class="digext-dialog" closedby="any" aria-labelledby="pasteDialogTitle">
+    <div class="dialog-inner scroller">
+      <div class="dialog-head">
+        <h1 id="pasteDialogTitle" class="dialog-title">Simulate &lt;1s Mobile Stack Capture</h1>
+        <button type="button" class="pill-btn" onclick="document.getElementById('pasteDialog').close()">Close</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--ink-2);">In the live app, iOS/Android Share Sheets POST a URL to <code>/api/queue</code> in &lt;1s. Test adding a sample Instagram URL to the preview Stack below:</p>
+      <form onsubmit="handleDemoStackSubmit(event)" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <label for="demoUrlInput" class="sr-only">Instagram URL</label>
+        <input id="demoUrlInput" type="url" class="dialog-input" style="flex:1; min-inline-size:220px;" value="https://www.instagram.com/reel/C8xSampleDemo/" required autofocus>
+        <button type="submit" class="btn-coral">Stack (&lt;1s)</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: Ask Brain RAG Demo -->
+  <dialog id="askDialog" class="digext-dialog" closedby="any" aria-labelledby="askDialogTitle">
+    <div class="dialog-inner scroller">
+      <div class="dialog-head">
+        <h1 id="askDialogTitle" class="dialog-title"><span style="color:#c4b5fd;">✦</span> Ask Your Brain (Curated RAG Demo)</h1>
+        <button type="button" class="pill-btn" onclick="document.getElementById('askDialog').close()">Close</button>
+      </div>
+      <div class="prompt-pills">
+        <button type="button" class="prompt-pill" onclick="runPresetAsk('How can I cut Gemini API costs?')">How can I cut Gemini API costs?</button>
+        <button type="button" class="prompt-pill" onclick="runPresetAsk('What AI agent tools and Claude Code setups did I save?')">AI agents &amp; Claude Code tools?</button>
+        <button type="button" class="prompt-pill" onclick="runPresetAsk('Which UI component libraries and design systems did I save?')">UI &amp; Design System tools?</button>
+      </div>
+      <form onsubmit="handleAskBrain(event)" style="display:flex; gap:0.5rem;">
+        <label for="searchQuery" class="sr-only">Ask your vault</label>
+        <input id="searchQuery" type="text" class="dialog-input" placeholder="Ask anything across the curated notes (e.g. prompt caching, mempalace, framer)..." required autofocus autocomplete="off">
+        <button type="submit" class="btn-coral">Ask</button>
+      </form>
+      <div id="aiResultBox" style="display:none;">
+        <div id="aiAnswerContent" style="font-size:0.9rem; line-height:1.65; color:var(--ink-1); margin-block-end:1rem;"></div>
+        <div style="font-family:var(--font-mono); font-size:0.7rem; color:var(--ink-3); text-transform:uppercase; margin-block-end:0.5rem;">Cited Notes (Click to Inspect)</div>
+        <div id="sourcesGrid" class="feed-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: Full 1,721-Note Live App Screenshots -->
+  <dialog id="screenshotsDialog" class="digext-dialog wide" closedby="any" aria-labelledby="screenshotsDialogTitle">
+    <div class="dialog-inner scroller">
+      <div class="dialog-head">
+        <h1 id="screenshotsDialogTitle" class="dialog-title">Real Captures from Local 1,721-Note Running App</h1>
+        <button type="button" class="pill-btn" onclick="document.getElementById('screenshotsDialog').close()">Close</button>
+      </div>
+      <div class="gallery-grid">
+        <div class="gallery-card">
+          <strong>1. Master–Detail Reader &amp; Multimodal Keyframe Capture (1,721 Notes Loaded)</strong>
+          <img src="./screenshots/01-library-reader.png" alt="InstaBrain library and reader view showing 1,721 notes">
+        </div>
+        <div class="gallery-card">
+          <strong>2. Live Gemini-Synthesized Ask Brain Q&amp;A with Cited Sources</strong>
+          <img src="./screenshots/02-ask-brain-rag.png" alt="InstaBrain Ask Your Brain modal answering a cost optimization question with cited notes">
+        </div>
+        <div class="gallery-card">
+          <strong>3. Comment-for-DM Inbox Tracking 789 Incomplete Reels</strong>
+          <img src="./screenshots/03-needs-dm-workflow.png" alt="InstaBrain Needs DM filter showing 789 comment-gated reels">
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastIcon">✓</span>
+    <span id="toastMsg">Ready</span>
+  </div>
+
+  <script>
+    const CURATED_NOTES = [{"shortcode": "DdwqtoNIGus", "title": "Gemini Prompt Caching for 90 Percent Cheaper API Costs", "topic": "Gemini Prompt Caching for 90 Percent Cheaper API Costs", "category": "AI & Tech", "subcategory": "", "creator": "average.yash", "source_url": "https://www.instagram.com/reel/DdwqtoNIGus/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "This video breaks down prompt caching with Gemini and LangChain, explaining how to drastically cut LLM API costs. Every time a chat turn occurs, the full system prompt, instructions, and knowledge base are typically re-sent and paid for at full price. Prompt caching allows the model to reuse previously processed content instead of reprocessing it.\n\nTested live with a 14,000-token knowledge base, the first call incurs full costs with zero cached tokens. Subsequent calls read almost all 14,000 tokens from the cache, resulting in a 90% cost reduction for the exact same requests. On Gemini, prompt caching is implicit, free, and automatic without requiring complex configuration\u2014sending the same prefix triggers it. The video also shows how to integrate LangSmith for tracing and observing cached token counts call-by-call.", "claims": ["Every chat turn re-sends the entire system prompt, instructions, and knowledge base, leading to repeated full-price token billing.", "Prompt caching allows the model to reuse work done on repeated parts of prompts instead of reprocessing them.", "On Gemini, prompt caching is implicit, free, and automatic with no extra configuration needed.", "With a 14,000-token knowledge base, the first call reads 0 tokens from cache, while subsequent calls read almost all 14,000 tokens from cache.", "Prompt caching reduces API token costs by approximately 90% for repeated prefixes.", "LangSmith can be connected via two environment variables for tracing and monitoring token usage and cached token counts."], "resources": [{"kind": "tool", "name": "LangSmith", "url": null}, {"kind": "repo", "name": "langchain-google-genai", "url": null}], "tags": ["ai", "prompt-caching", "gemini", "llm", "langchain"], "caption": "Day 39 of my 50 days of GenAI challenge.\n\nHere's a problem nobody warns you about: every chat turn re-sends the whole thing \u2014 system prompt, instructions, knowledge base \u2014 and you pay full price for those same tokens, over and over. In a real app, that bill adds up fast.\n\nThe fix \u2192 prompt caching. The model reuses the work it already did on the repeated part instead of reprocessing it.\n\nWe proved it live on a 14,000-token knowledge base:\n- First call \u2192 14,000 tokens in, 0 from cache \u2192 full price\n- Same manual, ask again \u2192 almost all 14,000 read from cache\n- The math \u2192 90% cheaper, for the exact same request\n\nBest part: on Gemini it's implicit \u2014 free, automatic, no config. Send the same prefix and it kicks in. We connected LangSmith too, so you can watch the cached-token count climb call over call.\n\n90% off, and I wasn't even using it.\n\nPart 2 tomorrow: how it actually works under the hood (spoiler \u2014 it's keyed by content, not by you).\n\n[prompt caching, gemini prompt caching, implicit caching, context caching, cut ai costs, llm cost optimization, cached tokens, langchain caching, langsmith tracing, token usage, gemini 2.5 flash, ai bill, cache_read, usage metadata, langchain google genai]\n\n#GenAI #PromptCaching #GeminiAI #LLMEngineering #BuildInPublic", "transcript": "", "updated": "2026-11-25T21:00:18+00:00", "poster_url": "./assets/posters/DdwqtoNIGus.jpg"}, {"shortcode": "DZjhksnS1c4", "title": "Four Helpful ChatGPT Prompting Techniques", "topic": "Four Helpful ChatGPT Prompting Techniques", "category": "AI & Tech", "subcategory": "Prompt Engineering", "creator": "thesidhueffect", "source_url": "https://www.instagram.com/reel/DZjhksnS1c4/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "The creator shares four specific prompting frameworks to improve the quality and depth of responses from ChatGPT. These techniques involve assigning specific roles or analytical perspectives to the AI to get more critical or detailed feedback.", "claims": ["Devil's Advocate: Ask ChatGPT to challenge your ideas or decisions to identify potential flaws.", "Autopsy: Ask ChatGPT to analyze past failures or events to understand why they happened.", "Red Team: Ask ChatGPT to stress-test or critically analyze your business plans or strategies.", "Expose: Ask ChatGPT to reveal hidden perspectives or provide a deeper look into a specific situation."], "resources": [], "tags": ["ai", "chatgpt", "prompt-engineering", "productivity"], "caption": "Give power to your Chatgpt\n.\n.\n.\n.\n.\n#chatgpt #chatgptprompts #chatgpttricks #smartwork #mindsetshift", "transcript": "", "updated": "2026-09-25T14:52:57+00:00", "poster_url": null}, {"shortcode": "DbBTKAKBKqc", "title": "600+ Design System MD Files Guide", "topic": "600+ Design System MD Files Guide", "category": "Web Development", "subcategory": "Design Systems", "creator": "theharshamohan", "source_url": "https://www.instagram.com/reel/DbBTKAKBKqc/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "This reel showcases a resource for web developers and designers to access over 600 curated design system files in Markdown format. The creator highlights the website aura.build/design-systems, which hosts detailed design specifications including color palettes, typography, and UI components like buttons and cards. The core workflow involves downloading these files and feeding them into AI-powered code editors such as Cursor or VS Code. By providing the AI with these structured design rules, developers can ensure that the generated code adheres to specific, high-quality design standards, resulting in more professional and consistent web applications.", "claims": ["Access over 600 curated design system files at aura.build/design-systems.", "Design systems are provided in .md (Markdown) format for easy integration with AI tools.", "Files include comprehensive details: color palettes, typography, button styles, cards, and spacing rules.", "Workflow: Download the design system code and import it into an AI code editor like Cursor or VS Code.", "AI can use these files as a reference to build websites with exact fonts, colors, and components from iconic designs."], "resources": [{"kind": "url", "name": "Aura Design Systems", "url": "https://aura.build/design-systems"}], "tags": ["web-design", "design-systems", "cursor-ai", "frontend", "ui-ux"], "caption": "Free 600+ design.md files to enhance websites design", "transcript": "If you go to this site you'll find a curated library of 600 plus design.md files created by experts. On the site click on the popular tab and see how premium these design system files are. Inside each file you get the full detailed design system. The color palettes, typography, button styles, cards, spacing rules and literally everything in a very detailed and a systematically organized manner. All you have to do is download the code drop it into Cursor, VS Code or any AI editor you use and tell it to follow throughout your project. And just like that AI starts building with the exact fonts, colors, components, spacing of those iconic websites right inside your apps and websites.", "updated": "2026-11-25T21:04:58+00:00", "poster_url": "./assets/posters/DbBTKAKBKqc.jpg"}, {"shortcode": "DfkBGDyDgqS", "title": "Top UI Component Libraries for AI Design", "topic": "Top UI Component Libraries for AI Design", "category": "Web Development", "subcategory": "UI/UX", "creator": "griffinwooldridge1", "source_url": "https://www.instagram.com/p/DfkBGDyDgqS/", "media_type": "carousel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "The post recommends stopping the practice of letting AI generate user interfaces entirely from scratch. Instead, developers and designers should feed AI high-quality pre-built components and libraries to build with, ensuring cleaner code and more polished designs. Four specific UI component libraries are highlighted: Bencho for playful micro-interactions, BoardUI for data-rich dashboards and agent tools, Transitions.dev for smooth UI state transitions, and Beautiful UI for polished agent workflows.", "claims": ["Avoid having AI design user interfaces completely from scratch.", "Provide AI with great component libraries to construct better and more consistent user interfaces.", "Bencho provides playful micro-interactions.", "BoardUI offers data-rich dashboards and agent tools.", "Transitions.dev enables smooth UI state changes.", "Beautiful UI provides polished agent workflows."], "resources": [{"kind": "tool", "name": "Bencho", "url": "https://bencho.dev"}, {"kind": "tool", "name": "BoardUI", "url": "https://www.boardui.com"}, {"kind": "tool", "name": "Transitions.dev", "url": "https://transitions.dev"}], "tags": ["web-dev", "ui-components", "ai", "design-systems"], "caption": "Stop making AI design every UI from scratch. Give it great components to build with.\n\n\u2192 Bencho \u2014 playful micro-interactions\n\u2192 BoardUI \u2014 dashboards and agent tools\n\u2192 Transitions.dev \u2014 smooth UI state changes\n\u2192 Beautiful UI \u2014 polished agent workflows\n\nSave this for your next project. Which library would you try first?", "transcript": "", "updated": "2026-11-25T20:58:26+00:00", "poster_url": "./assets/posters/DfkBGDyDgqS.jpg"}, {"shortcode": "Dd5Y9roxjWn", "title": "Essential GitHub SEO Skills and Repositories", "topic": "Essential GitHub SEO Skills and Repositories", "category": "AI & Tech", "subcategory": "Dev Tools", "creator": "swiperightai", "source_url": "https://www.instagram.com/reel/Dd5Y9roxjWn/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "The reel highlights specific GitHub repositories and skills useful for technical SEO, AI-powered search optimization, site auditing, and competitive analysis. Key tools showcased include AgriciDaniel/claude-seo for technical SEO, zubair-trabzada/geo-seo-claude for AI-powered search engines, and marketingskills/skills/seo-audit/ for comprehensive site auditing, keyword research, crawling, and competitor analysis.", "claims": ["AgriciDaniel/claude-seo helps with technical SEO tasks", "zubair-trabzada/geo-seo-claude optimizes websites for AI-powered search engines", "marketingskills/skills/seo-audit/ helps with site audit and keyword research", "Use SEO skills to crawl and scrape key pages like homepages and product URLs of competitors"], "resources": [{"kind": "repo", "name": "AgriciDaniel/claude-seo", "url": "https://github.com/AgriciDaniel/claude-seo"}, {"kind": "repo", "name": "zubair-trabzada/geo-seo-claude", "url": "https://github.com/zubair-trabzada/geo-seo-claude"}, {"kind": "repo", "name": "marketingskills/skills/seo-audit", "url": "https://github.com/marketingskills/skills"}], "tags": ["ai-tech", "seo", "github", "web-development"], "caption": "SEO skills list to install", "transcript": "This code skill helps you with technical SEO. This SEO skill helps you optimize your website for AI-powered search engines. This skill helps you with site audit and keyword research. This skill helps you with crawling and scrape key pages like homepage, product URL of competitors. Install these check out the link pinned below. I have added 10 more skills that can help you sort your SEO. Do not forget to follow swipe right AI for some useful AI reports.", "updated": "2026-11-25T19:07:29+00:00", "poster_url": "./assets/posters/Dd5Y9roxjWn.jpg"}, {"shortcode": "DeER-wLAnS4", "title": "Fanout.sh AI Research Paper Archive Overview", "topic": "Fanout.sh AI Research Paper Archive Overview", "category": "AI & Tech", "subcategory": "Research Papers", "creator": "fanout.sh", "source_url": "https://www.instagram.com/p/DeER-wLAnS4/", "media_type": "post", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "This post introduces Fanout.sh, a curated paper archive and reading list designed for engineers working in AI at companies like NVIDIA, OpenAI, and DeepMind. The platform features sixty papers across eight tracks, ranging from foundational papers like 'Attention Is All You Need' to recent work on DeepSeek and recursive-reasoning. Each paper includes detailed notes explaining what it changed and why engineers should care, aiming to help developers understand the underlying mechanics of AI models rather than just superficial application or social media commentary.", "claims": ["Fanout.sh provides a curated archive of 60 essential AI research papers divided into 8 tracks.", "The reading list covers foundational papers from 'Attention Is All You Need' up to modern DeepSeek and recursive-reasoning work.", "Each paper entry includes notes explaining what the paper changed and why it matters.", "The platform includes Ilya's 30u30 reading list.", "Reading actual research papers helps developers understand why AI systems work rather than relying on social media summaries."], "resources": [{"kind": "url", "name": "fanout.sh", "url": "https://fanout.sh"}], "tags": ["ai", "research-papers", "machine-learning", "llms"], "caption": "You can name every model. Can you name the paper that made it work?\n\nFanout's paper archive is the reading list behind the engineers at NVIDIA, OpenAI, and DeepMind. Sixty papers, eight tracks, from Attention Is All You Need to this year's DeepSeek and recursive-reasoning work. Every one comes with a note on what it changed and why you should care.\n\nIlya's 30u30 list is in there too. Read the papers, not the tweets about them.", "transcript": "", "updated": "2026-11-25T19:06:35+00:00", "poster_url": "./assets/posters/DeER-wLAnS4.jpg"}, {"shortcode": "DW_eBE6ES_Q", "title": "MemPalace Open Source AI Memory System", "topic": "MemPalace Open Source AI Memory System", "category": "AI & Tech", "subcategory": "", "creator": "utkarshhh.ai", "source_url": "https://www.instagram.com/reel/DW_eBE6ES_Q/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "MemPalace is an open-source local AI memory system created by actress Milla Jovovich and engineer Ben Sigman (built with Claude Code). Inspired by the ancient Greek Memory Palace technique, it stores AI conversations verbatim rather than relying on AI to decide what is important to remember. Unlike existing tools like Mem0 and Zep which let AI filter and summarize context, MemPalace retains everything word-for-word and organizes it into searchable imaginary building rooms. It runs locally with zero cloud dependencies and zero API costs. On the LongMemEval benchmark, MemPalace scored 96.6%, outperforming paid alternatives.", "claims": ["MemPalace is an open-source AI memory system that runs entirely on local hardware with zero cloud cost and zero API cost.", "It stores AI conversations verbatim word-for-word instead of letting the AI decide what to remember.", "The system is inspired by the ancient Greek Memory Palace technique, organizing information into imaginary building rooms for searchability.", "It achieved a score of 96.6% on the LongMemEval benchmark, outperforming tools like Mem0 (~49%) and Zep (~64%).", "It was built by actress Milla Jovovich and engineer Ben Sigman using Claude Code."], "resources": [{"kind": "repo", "name": "milla-jovovich/mempalace", "url": "https://github.com/milla-jovovich/mempalace"}], "tags": ["ai", "open-source", "memory", "claude"], "caption": "Milla Jovovich \u2014 the actress from Resident Evil and The Fifth Element \u2014 just released an open-source AI memory system called MemPalace. It scored 96.6% on the LongMemEval benchmark, beating paid tools like Mem0 (~49%) and Zep (~64%). It runs entirely on your local machine, costs nothing, and stores your AI conversations verbatim instead of letting AI decide what to remember. Built with engineer Ben Sigman using Claude Code, inspired by the ancient Greek Memory Palace technique. 7000+ GitHub stars in 48 hours.\nGitHub: github.com/milla-jovovich/mempalace\n#AI #MemPalace #MillaJovovich #OpenSource #AIMemory", "transcript": "", "updated": "2026-11-25T19:06:05+00:00", "poster_url": "./assets/posters/DW_eBE6ES_Q.jpg"}, {"shortcode": "Dd4yyH3zoyk", "title": "Build an AI Powered Portfolio Website", "topic": "Build an AI Powered Portfolio Website", "category": "Web Development", "subcategory": "Portfolios", "creator": "rantacharya", "source_url": "https://www.instagram.com/reel/Dd4yyH3zoyk/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "In this reel, the creator demonstrates a step-by-step workflow for rapidly building a personal portfolio website from scratch using AI code generators and template libraries. The process begins by visiting motionsites.ai to find website templates and design inspiration. The user copies a prompt from the chosen template, opens an AI coding assistant (such as Lovable, Antigravity, Cloud Code, or Codex), creates a new folder named 'portfolio', and pastes the prompt. After the AI generates the site, the user customizes their resume details, experience, name, profile image, and about/services sections. Finally, the user creates a new GitHub repository, pushes the code, goes to Vercel, logs in with GitHub, imports the repository, and deploys the portfolio so it is live and accessible from anywhere.", "claims": ["Visit motionsites.ai to find free portfolio templates and inspiration.", "Copy the template prompt and paste it into an AI coding tool like Antigravity, Cloud Code, or Codex.", "Create a new folder named portfolio before pasting the prompt into the AI tool.", "Customize your name, profile photo, resume, experience, and services sections in the generated code.", "Create a new repository on GitHub and push your customized code.", "Import the GitHub repository into Vercel to make your portfolio website live."], "resources": [{"kind": "tool", "name": "MotionSites AI", "url": "https://motionsites.ai"}, {"kind": "tool", "name": "GitHub", "url": "https://github.com"}, {"kind": "tool", "name": "Vercel", "url": "https://vercel.com"}], "tags": ["web-dev", "portfolio", "ai", "deployment"], "caption": "Not sure where to start with your portfolio?\n\nHere\u2019s a simple step-by-step guide to help you build one from scratch.\n\nIf you want some help along the way, you can book a session through the link in my bio.", "transcript": "Guys, it's 3 o'clock in the night and I'm here to tell you how you can create amazing portfolio for yourself in just a few steps. So watch till the end. You need to go to this site. You'll find lots of free templates here. I used this one for mine. You just have to copy this prompt and you have to open any AI that you have, let it to be Antigravity or Cloud Code or Codexe, and just paste it here. Now, before you paste, you have to create a folder like this. I created a folder named portfolio for me, and you just have to paste it and send it. I'm not sending it because I've already made mine. Once you send it, it will give you a site that looks like this. You have to make tweaks to this site and you have to customize it according to your resume and your experience. This should be your face, and change your name and about me section, services, and everything accordingly. Once it's done, once it's ready, just create a new repository in GitHub like this. Once this is ready, you just have to go to Vercel, go to this link, log in using your GitHub, and then just import the repository that you just created, and you have a working portfolio ready for you. That's all the steps that you need to do. Once it's done, it will be live. You can access it from anywhere. But if you face any issues, you can just DM me, I'll help you out.", "updated": "2026-11-25T20:57:36+00:00", "poster_url": "./assets/posters/Dd4yyH3zoyk.jpg"}, {"shortcode": "DdZGK-psblU", "title": "Motion Organic Awwwards Grade Scroll Transitions Package", "topic": "Motion Organic Awwwards Grade Scroll Transitions Package", "category": "Web Development", "subcategory": "Libraries", "creator": "kharsan.it", "source_url": "https://www.instagram.com/reel/DdZGK-psblU/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "The creator introduces 'motion-organic', an npm package designed for creating Awwwards-grade organic scroll and page transitions driven by physics. It features zero dependencies and delivers 15 cinema-grade, physics-driven effects such as real spring momentum, dynamic liquid splines, SVG vector stencil masks, and optical depth dynamics. It works out of the box with Vanilla JavaScript, React 18/19, Next.js, Vite, and SPAs with minimal code. The demo showcases effects like portal effect, text effect, shockwave effect, flash effect, snap effect, and glass reflection. This is version 1.0.0 with versions 2 and 3 currently in development.", "claims": ["motion-organic is an npm package for Awwwards-grade organic scroll and page transitions", "It features physics-driven transitions with zero dependencies", "Delivers 15 cinema-grade effects including spring momentum, liquid splines, SVG vector masks, and optical depth", "Works with Vanilla JavaScript, React 18/19, Next.js, Vite, and SPAs", "Includes effects like portal, text, shockwave, flash, snap, and glass reflection", "Installation can be done via npm, pnpm, yarn, or bun"], "resources": [{"kind": "tool", "name": "motion-organic", "url": "https://www.npmjs.com/package/motion-organic"}], "tags": ["web-dev", "animations", "react", "javascript"], "caption": "npm i motion-organic\ud83c\udf89", "transcript": "So maine motion-organic karke ek npm package banaya hai. Basically, page transition effect mein helpful hai. There are multiple types of effects, like portal effect, text effect, shockwave effect, flash effect, snap effect, arrival, glass reflection, kai sare effect hain. Also, this is version one. Version two, version three abhi remaining hai, main push kar raha hoon.", "updated": "2026-11-25T21:08:10+00:00", "poster_url": "./assets/posters/DdZGK-psblU.jpg"}, {"shortcode": "DanTWPBK1a4", "title": "Top 3 Interactive Framer Footers", "topic": "Top 3 Interactive Framer Footers", "category": "Web Development", "subcategory": "Animations", "creator": "ui.ananya_", "source_url": "https://www.instagram.com/reel/DanTWPBK1a4/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "This reel highlights the importance of website footers as the 'exit scene' of a user's journey. To make this final impression memorable, the creator showcases three advanced Framer components: a Gravity component that applies physics to UI elements, a 3D Sticker Drag component for tactile interaction, and a Hover Mask Reveal that creates a sense of discovery. These techniques are designed to increase user engagement and encourage scrolling to the very bottom of a page.", "claims": ["Footers act as the 'exit scene' of a website and should be memorable.", "The Gravity component allows elements to fall, collide, and bounce using physics.", "3D Sticker Drag makes UI elements feel like physical stickers that can be peeled off.", "Hover Mask Reveal turns the footer into a discovery tool by hiding content behind a cursor-following mask.", "Creative footers incentivize users to scroll through the entire page."], "resources": [{"kind": "url", "name": "Mainstays Website", "url": "https://yourmainstays.com/"}, {"kind": "url", "name": "New Genre Studio", "url": "https://newgenre.studio/"}, {"kind": "tool", "name": "Framer", "url": "https://www.framer.com"}], "tags": ["web-dev", "framer", "ui-design", "animations"], "caption": "\u2b50\ufe0f components shown in the video :\n\n- Gravity Component for Framer\n- 3D Sticker Drag Component in Framer\n- Crazy Hover Mask Reveal in Framer", "transcript": "The internet is obsessed with crazy footers so let's build them in Framer. The footer is the last thing someone sees on your website so it's basically your exit scene and these components make sure people remember it. Like here, the gravity component. Every element in the footer obeys the laws of physics so your elements fall, collide and bounce. This is like the most subtle way to sneak in some playfulness. Next, we are seeing so many brands use stickers and mascots and fun merch to feel more approachable. So this component makes your element look like actual stickers you can peel off the page. And this one, a footer that hides something. The whole surface is a mask and wherever your cursor goes it reveals what's underneath. It turns the end of your website into a little discovery. A crazy footer makes people scroll to the end of your website just to see what happens there. So save this for your next build and follow for more. Goodbye.", "updated": "2026-11-25T21:06:27+00:00", "poster_url": "./assets/posters/DanTWPBK1a4.jpg"}, {"shortcode": "DclewDFAqat", "title": "Access Top AI Models for Two Dollars", "topic": "Access Top AI Models for Two Dollars", "category": "AI & Tech", "subcategory": "", "creator": "merlinbyfoyer", "source_url": "https://www.instagram.com/p/DclewDFAqat/", "media_type": "post", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "The creator discusses how users are overpaying for individual AI model subscriptions. By using a platform called Merlin, users can access top-tier AI models including ChatGPT, Claude, Seedance, and over 20 other AI models for just $2 a month when billed annually.", "claims": ["Users can access multiple top AI models including ChatGPT, Claude, and Seedance through Merlin", "Pricing starts at $2 a month when billed annually", "Includes over 20 other AI models"], "resources": [{"kind": "tool", "name": "Merlin", "url": null}], "tags": ["ai", "chatgpt", "claude", "ai-tools"], "caption": "All top AI models at $2 a month, billed annually", "transcript": "You're overpaying for AI! The $2 gets me ChatGPT, Claude, Seedance, and 20 plus other AI models in Merlin. Use code [INAUDIBLE] to check out.", "updated": "2026-11-25T21:08:30+00:00", "poster_url": "./assets/posters/DclewDFAqat.jpg"}, {"shortcode": "DdGRg1hKOFt", "title": "ChatCut AI Video Editing Guide", "topic": "ChatCut AI Video Editing Guide", "category": "AI & Tech", "subcategory": "Video Editing", "creator": "Moe", "source_url": "https://www.instagram.com/reel/DdGRg1hKOFt/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "This reel introduces ChatCut, an AI-powered video editing tool designed to streamline the content creation process by integrating with LLMs like Claude. The creator suggests that traditional manual editing in apps like CapCut is becoming inefficient compared to AI-driven workflows. By using ChatCut as an agent within the Claude desktop app, users can perform video editing tasks through simple text commands and copy-paste actions. The tool essentially transforms a chat interface into a functional video editor, allowing the AI to handle the technical assembly of clips based on the user's descriptive prompts.", "claims": ["Traditional manual editing in CapCut is tedious and less efficient than AI methods.", "ChatCut is a dedicated AI video editor that can be used as a plugin or agent.", "The workflow begins by opening the Claude desktop application.", "ChatCut integrates directly into Claude to handle video editing tasks.", "Editing can be simplified to a 'Ctrl C + Ctrl V' workflow using AI prompts.", "The tool allows users to describe their editing thoughts and have the AI turn them into a video."], "resources": [{"kind": "tool", "name": "ChatCut", "url": "https://chatcut.com"}, {"kind": "tool", "name": "Claude", "url": "https://claude.ai"}], "tags": ["ai-tools", "video-editing", "claude", "content-creation"], "caption": "editing just got way easier\n\n#chatcut #videoediting #aivideo #contentcreator #aitools", "transcript": "", "updated": "2026-11-25T21:10:04+00:00", "poster_url": "./assets/posters/DdGRg1hKOFt.jpg"}, {"shortcode": "DdonZ9wp4-M", "title": "Index 0 Free STEM Learning Platform", "topic": "Index 0 Free STEM Learning Platform", "category": "AI & Tech", "subcategory": "Education", "creator": "_mixedreality", "source_url": "https://www.instagram.com/reel/DdonZ9wp4-M/", "media_type": "reel", "needs_dm": false, "comment_keyword": "", "dm_promise": "", "status": "complete", "summary": "Madhumitha Kokkur introduces Index 0, a comprehensive, free, and local learning application designed for students and engineers. The platform covers a wide range of technical topics including Data Structures and Algorithms (DSA), Machine Learning, AI, Electronics, and System Design. A standout feature is its integration with various LLM providers like Ollama, Claude, and OpenAI, allowing users to power the platform's AI features locally or via API. The app includes interactive elements such as mock interviews with an AI mascot, brain games, and a DSA problem solver that provides feedback on time complexity and code optimization.", "claims": ["Index 0 is a 100% free local learning application.", "The platform includes a dedicated DSA section with problem-solving and complexity analysis.", "Offers a full Machine Learning and AI course with a roadmap.", "Features sections for Electronics and System Design.", "Includes mock interviews with an AI mascot named Zero.", "Provides brain games for cognitive health.", "Supports multiple LLM providers: Ollama, Claude, OpenAI, Gemini, LM Studio, and Llama.cpp.", "Features a 'Big O Plotter' to visualize and explain time complexity."], "resources": [{"kind": "tool", "name": "Index 0", "url": null}], "tags": ["ai", "coding", "stem", "education", "free-tools"], "caption": "Please reshare this. I\u2019ve built for you guys what I wished I once had :) The website is live, go check it out, link in my bio :) @thevarunmayya @zuck \n.\n.\n#coding #roadmap #engineering #ai #education \n[ stem , education , free , roadmap , machine leaning and ai , system design , development , engineer , coding , success , motivation , building , creating , science , tech , electronics , motivation , studying , free , website , Mac , Apple , windows ] @google Please help me get this out to as many students and learners as possible, I\u2019ve put a lot of effort and love into this.", "transcript": "Everyone, my name is Madhumitha Kokkur and I'm the founder of Index 0, which is a 100% free local learning application. And I've already had 22,000 downloads across 63 different countries. So let's see what it has. You have a DSA section over here. You have a machine learning and AI, the entire course, a roadmap where you can learn. You have electronics, system design. You have interviews where you can have mock interviews with Zero, our friendly fox mascot. You have brain games, so that helps you kind of heal your brain. You have electric gallery, which has everything I've taught. And you have a settings section where you can actually use different providers. So you can use Ollama, you can use Claude, OpenAI, Gemini, and there's also a custom feature where you can add LM Studio, Llama CPP, or any other LLM provider that you already have on your system. So you can use that to kind of power Zero. So let's look at a section over here in DSA. So I have a problem, I'm going to submit it. And as you see, it asks me what the time complexity is. So it makes you kind of think of that. And it also explains to you whether or not it's right. So I have a feature and there's also a feature where you have a Big O Plotter, which actually tells you what the complexity is and about optimization and stuff like that. So you have a machine learning and AI section, so you can just go and check these out. There are a lot of lectures. So yeah, I'm going to let you guys explore this on your own. There are a lot of features. So please share this with people because it is 100% free and it'll always be free. So let's try to spread this to as many people as possible so they can benefit from it. So thank you.", "updated": "2026-11-25T21:03:36+00:00", "poster_url": "./assets/posters/DdonZ9wp4-M.jpg"}, {"shortcode": "DYpF5ZMsmFL", "title": "Everything Claude Code Setup and Features", "topic": "Everything Claude Code Setup and Features", "category": "AI & Tech", "subcategory": "Dev Tools", "creator": "theopenstack", "source_url": "https://www.instagram.com/reel/DYpF5ZMsmFL/", "media_type": "reel", "needs_dm": true, "comment_keyword": "OPEN", "dm_promise": "Setup link for the Everything Claude Code (ECC) GitHub repository", "status": "incomplete", "summary": "Everything Claude Code (ECC) is an open-source enhancement for Anthropic's Claude Code, designed to transform a single AI assistant into a full-scale autonomous development team. It utilizes a multi-agent architecture where specialized agents\u2014such as a planner, a builder, and a quality checker\u2014work in parallel to handle complex tasks. The tool features persistent memory across projects and a library of over 200 reusable skills. In a demonstrated workflow, the tool doesn't just write code; it asks clarifying questions to understand context, executes the implementation, and runs multiple automated tests before delivering the final output. It is compatible with various environments including Claude Code and Cursor.", "claims": ["ECC is a free, community-built GitHub tool.", "Includes over 60 specialized AI agents.", "Provides 229 reusable skills for the AI.", "Features persistent memory that carries over across different projects.", "Uses a multi-agent workflow consisting of a Planner, Builder, and Quality Checker.", "Works with Claude Code, Cursor, and other existing developer tools.", "Setup involves cloning the GitHub repository and running an install command.", "Capable of running automated tests (e.g., 6 different tests) before shipping code."], "resources": [], "tags": ["ai-agents", "claude-code", "open-source", "coding-tools"], "caption": "Claude Code just became a full dev team with this free GitHub tool.\nIt's called Everything Claude Code (ECC)  and it's the upgrade Claude Code didn't ship officially, but the community built anyway.\n60+ specialized agents. 229 reusable skills. Persistent memory across every project.\nInstead of one AI doing everything, you get a planner, a builder, and a quality checker running in parallel \u2014 all working like a real team.\nI tested it by asking it to add a Calendly button to a website. It asked smart questions first, then executed on its own and ran 6 different tests before shipping the final output.\nThat's not a coding assistant. That's a dev team.\nWorks with Claude Code, Cursor, or whatever tool you already use. Setup takes minutes.\nComment \"OPEN\" and I'll send you the setup link.\nFollow if you want more open source tools like this.\n.\n.\n.\n.\n[Claude Code, Claude, ECC, Everything Claude Code, AI Coding, Open Source AI, GitHub, Developer Tools, AI Agents, Vibe Coding, Coding Agents, AI Tools, Anthropic, Cursor, AI Dev Tools, Tech Breakdown, AI News, Future of AI, Indie Hackers, AI Automation]", "transcript": "Claude just became 100x more powerful with this one free tool. It's called Everything Claude Code and it's all over GitHub now. Think of it as a toolbox that turns Claude Code from a one-person helper into a developer team that ships work on its own. It can be plugged directly with Claude Code, Cursor, or any other coding tool you use and gives them 60+ specialized agents, 229 reusable skills with a persistent memory that remembers every project. So instead of one generic AI doing everything, you get an entire team of a planner, builder, and a quality checker all working together. And the setup is very simple. Just go to the ECC GitHub repo, clone it, and run the install command and it's ready to use. I asked it to add a meeting schedule button on a website and connect it with Calendly. It asked me a few smart questions to get the context, then started executing on its own. It even ran the feature through six different tests before shipping the final output. Insane, right? Comment OPEN and I will share the setup link with you. Follow along if you want more open source resources like this.", "updated": "2026-11-25T21:11:42+00:00", "poster_url": "./assets/posters/DYpF5ZMsmFL.jpg"}, {"shortcode": "DclRzqBq6Wp", "title": "Getting Started with Agentic AI Engineering", "topic": "Getting Started with Agentic AI Engineering", "category": "AI & Tech", "subcategory": "AI agents", "creator": "codvyn", "source_url": "https://www.instagram.com/reel/DclRzqBq6Wp/", "media_type": "reel", "needs_dm": true, "comment_keyword": "anything", "dm_promise": "Links to Anthropic's building effective agents guide, the multi-agent systems e-book, and the Hugging Face agentic AI course.", "status": "incomplete", "summary": "The post provides a comprehensive roadmap for learning Agentic AI development, shifting the paradigm from basic chatbots to autonomous systems capable of reasoning, tool use, code execution, and multi-step workflows. It outlines a structured foundational learning path spanning LLMs, tool calling, context engineering, memory management, agent loops, Model Context Protocol (MCP), multi-agent systems, and AI automation. The creator emphasizes shifting focus from merely using AI tools to building robust systems driven by AI agents. Additionally, the video highlights authoritative resources such as Anthropic's 'Building Effective Agents' guide and specialized multi-agent system e-books for developers looking to gain an edge in AI engineering.", "claims": ["2026 is an ideal time to start learning Agentic AI and autonomous systems.", "AI is evolving beyond basic chatbots into reasoning systems that use tools, execute code, and run multi-step workflows.", "Learning the fundamentals of agentic systems gives students and developers a serious career edge.", "Core topics to master include LLMs, tool calling, context engineering, memory, agent loops, MCP, and multi-agent systems."], "resources": [], "tags": ["ai-agents", "agentic-ai", "mcp", "llm", "automation"], "caption": "comment anything for links.\n\n2026 is a good time to start learning Agentic AI\n\nAI is moving beyond simple chatbots toward systems that can reason through tasks, use tools, access external data, write and execute code, and operate through multi-step workflows.\n\nIf you\u2019re a student or developer, understanding how agents actually work can give you a serious edge.\n\nStart with the fundamentals:\n\nLLMs \u2192 tool calling \u2192 context engineering \u2192 memory \u2192 agent loops \u2192 MCP \u2192 multi-agent systems \u2192 AI automation\n\nDon\u2019t just learn how to use AI.\n\nLearn how to build systems that use AI to get work done\n\n[keywords: agentic AI, AI agents, AI engineering, autonomous agents, LLM, AI automation, AI workflows, tool calling, context engineering, MCP, multi-agent systems, AI development, coding agents, generative AI, artificial intelligence, software engineering, codvyn]", "transcript": "Agentic AI ko sikhna hai toh this is one of the best resource you can start with. Anthropic ka ye article tumhare liye agentic AI ka foundation setup kar dega sath mein prompt chaining routing agent orchestration kaise kam karta hai uska bhi brief overview tumhe mil jayega aur do teen detailed resources bhi hai jaise ye multi agent systems ki 500 pages ki ebook hai aur ye Hugging Face ka AI agentic course hai sab kuch free hai toh ye teeno ke links chahiye toh kuch bhi comment kar do.", "updated": "2026-11-25T21:10:06+00:00", "poster_url": "./assets/posters/DclRzqBq6Wp.jpg"}, {"shortcode": "DZwaODWtCM6", "title": "Building an AI E-Commerce Store with One Prompt", "topic": "Building an AI E-Commerce Store with One Prompt", "category": "AI & Tech", "subcategory": "E-Commerce", "creator": "thenawazshaikh", "source_url": "https://www.instagram.com/reel/DZwaODWtCM6/", "media_type": "reel", "needs_dm": true, "comment_keyword": "AI", "dm_promise": "All the tools and guide from Emergent to build an amazing website with just one prompt without coding skills, plus additional tools to create viral ads and promote your business.", "status": "incomplete", "summary": "In this video, the creator kicks off a 'Transform India with AI' series where 100% of generated revenue goes to education and medical needs. The project demonstrates how to source dates from a local market, process them by hand (deseeding and mixing with chocolate), and package them into a premium product. Using Emergent Labs, the creator builds an entire e-commerce website with a single prompt, uploads the product picture, integrates Razorpay for payment processing, and sets up instant customer data and payment notifications. Finally, they generate viral ads using Viral X, launch Meta ads with targeted settings, and successfully make 17,000 rupees in a single day.", "claims": ["100% of revenue generated from the 'Transform India with AI' series goes to education and medical needs", "You can build a complete e-commerce website using a single prompt on Emergent", "Emergent allows product image uploads and simple prompt generation to create a fully functional web store", "Razorpay payment integration can be added to set up custom payment notifications for customer orders", "Viral X can be used to generate viral ads for promoting business products", "Meta ads can be launched with targeted settings and a budget (e.g., 5,000) to market products effectively"], "resources": [], "tags": ["ai", "ecommerce", "business", "automation", "marketing"], "caption": "Day 1 \ud83d\udea8 Comment \u201cAI\u201d and get all the tools and guide from Emergent to build amazing website with just a one prompt without coding skills @emergentlabs.\n\nTo another tool to create viral ads and other tools to promote your business.\n\nWhatever revenue is generated from this \u201cTransform India with Ai series \u201c100% of it will go to education and medical needs. \u2764\ufe0f\n.\nAi tools, Ai updates, Ai new, Ai tutorial,Ai images, Ai videos, Ai trends, Ai news, Ai trendings, emergent \n.\nDisclaimer : This video is for Educational purposes only. The output of the business comes from the level of expertise and the time you put which may differ from person to person.", "transcript": "Aaj hum dekhenge khajoor bech ke hum kitna kama sakte hai, kyunki aaj hai day one to transform India with AI. Toh hum nikal gaye market ke liye aur yahan toh khajooron ka bhandar hai aur yeh chacha se bahut discount leke hume toh yeh best khajoor mil gaya. Toh khajoor utha ke gaadi mein daal ke hum iske beej nikalne baith gaye aur dono color ke chocolate mix karke hamare khajoor toh ready ho gaye. Ab ChatGPT pe aisa prompt deke hum iska packaging banayenge aur yeh toh kafi premium dikh raha hai. Ab ise bechne ke liye Emergent pe iski website banayenge. Simply product ki picture upload karke aur aisa kuch prompt deke aur yeh dekho website bhi ready hai. Aur isne toh payment integration bhi kar diya Razorpay ka system laga ke, toh jab bhi koi payment aayega, hame customer ka sara data aur payment notification bhi fat se aayega. Ab Viral X pe ja ke yeh product ke viral ads banayenge aur yeh dekho viral ads bhi ready ho gaye. Ab Meta ads pe ja ke targeting set karke 5000 laga ke apne viral ads ko launch karenge aur sirf ek din mein humne kama liya 17000 rupaye! Aur baccha party ko party bhi de diye. Toh agar aapko bhi AI se business kholna hai toh jaldi se comment karo AI aur apna DM check karo.", "updated": "2026-11-25T21:11:08+00:00", "poster_url": "./assets/posters/DZwaODWtCM6.jpg"}];
+
+    const state = {
+      notes: CURATED_NOTES,
+      selectedCategory: 'all',
+      selectedType: 'all',
+      masterView: 'library',
+      captureMode: 'stack',
+      selectedNote: CURATED_NOTES[0] || null,
+      stackItems: [
+        { shortcode: 'C9demoQueue1', url: 'https://www.instagram.com/reel/C9demoQueue1/', source: 'ios_shortcut', status: 'pending' },
+        { shortcode: 'C9demoQueue2', url: 'https://www.instagram.com/reel/C9demoQueue2/', source: 'web_dock', status: 'pending' },
+      ],
+    };
+
+    function setupDialogs() {
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e, dialog) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+          let pressedOutside = false;
+          dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+          dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+        }
+      }
+    }
+
+    function safeUrl(raw) {
+      if (!raw) return '#';
+      try {
+        const parsed = new URL(String(raw), window.location.origin);
+        return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : '#';
+      } catch (_) {
+        return '#';
+      }
+    }
+
+    function openDialog(id) {
+      const dlg = document.getElementById(id);
+      if (dlg && !dlg.open) dlg.showModal();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setupDialogs();
+      updateCounts();
+      renderCollections();
+      renderFeed();
+      renderStack();
+      renderDms();
+      if (state.selectedNote) renderReader(state.selectedNote);
+    });
+
+    function updateCounts() {
+      const all = state.notes.length;
+      const reels = state.notes.filter((n) => n.media_type === 'reel').length;
+      const posts = state.notes.filter((n) => n.media_type !== 'reel').length;
+      const dms = state.notes.filter((n) => n.needs_dm || n.status === 'incomplete').length;
+      document.getElementById('cntAll').textContent = all;
+      document.getElementById('cntReel').textContent = reels;
+      document.getElementById('cntPost').textContent = posts;
+      document.getElementById('cntDm').textContent = dms;
+      document.getElementById('dmBadge').textContent = dms;
+      document.getElementById('cntStackChip').textContent = state.stackItems.length;
+      document.getElementById('stackBadge').textContent = state.stackItems.length;
+    }
+
+    function openMasterView(view) {
+      state.masterView = view;
+      document.getElementById('masterLibraryView').style.display = view === 'library' ? 'block' : 'none';
+      document.getElementById('masterStackView').style.display = view === 'stack' ? 'block' : 'none';
+      document.getElementById('masterDmsView').style.display = view === 'dms' ? 'block' : 'none';
+      document.getElementById('topStackBtn').classList.toggle('active', view === 'stack');
+      document.getElementById('topDmBtn').classList.toggle('active', view === 'dms');
+    }
+
+    function setFilter(type, el) {
+      openMasterView('library');
+      state.selectedType = type;
+      document.querySelectorAll('.type-chip').forEach((c) => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+      renderFeed();
+    }
+
+    function selectCategory(cat) {
+      openMasterView('library');
+      state.selectedCategory = cat;
+      document.getElementById('clearCategoryBtn').style.display = cat === 'all' ? 'none' : 'inline';
+      renderCollections();
+      renderFeed();
+    }
+
+    function handleLibraryFilter() {
+      if (state.masterView !== 'library') openMasterView('library');
+      renderFeed();
+    }
+
+    function renderCollections() {
+      const counts = {};
+      state.notes.forEach((n) => {
+        counts[n.category] = (counts[n.category] || 0) + 1;
+      });
+      const grid = document.getElementById('collectionsGrid');
+      grid.replaceChildren();
+      Object.entries(counts).sort((a, b) => b[1] - a[1]).forEach(([cat, cnt]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'collection-tile' + (state.selectedCategory === cat ? ' active' : '');
+        btn.onclick = () => selectCategory(state.selectedCategory === cat ? 'all' : cat);
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'collection-name';
+        nameEl.textContent = cat;
+        const metaEl = document.createElement('span');
+        metaEl.className = 'collection-meta';
+        metaEl.textContent = `${cnt} curated notes`;
+        btn.append(nameEl, metaEl);
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderFeed() {
+      const listEl = document.getElementById('feedList');
+      const q = (document.getElementById('librarySearchInput').value || '').trim().toLowerCase();
+      const filtered = state.notes.filter((n) => {
+        if (state.selectedCategory !== 'all' && n.category !== state.selectedCategory) return false;
+        if (state.selectedType === 'reel' && n.media_type !== 'reel') return false;
+        if (state.selectedType === 'post' && n.media_type === 'reel') return false;
+        if (state.selectedType === 'incomplete' && !(n.needs_dm || n.status === 'incomplete')) return false;
+        if (q) {
+          const hay = [n.title, n.summary, n.creator, n.category, (n.tags || []).join(' ')].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('feedHeading').textContent = state.selectedCategory === 'all' ? 'Curated Preview' : state.selectedCategory;
+      document.getElementById('feedCountLabel').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
+
+      listEl.replaceChildren();
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'panel-box';
+        empty.style.textAlign = 'center';
+        empty.style.color = 'var(--ink-3)';
+        empty.textContent = 'No curated notes match this filter.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((n) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'note-card' + (state.selectedNote && state.selectedNote.shortcode === n.shortcode ? ' selected' : '');
+        card.onclick = () => selectNote(n.shortcode);
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        if (n.poster_url) {
+          const img = document.createElement('img');
+          img.className = 'card-thumb';
+          img.src = n.poster_url;
+          img.alt = '';
+          img.loading = 'lazy';
+          top.appendChild(img);
+        }
+
+        const headText = document.createElement('div');
+        headText.className = 'card-head-text';
+        const sr = document.createElement('div');
+        sr.className = 'card-source-row';
+        const stg = document.createElement('span');
+        stg.className = 'source-tag';
+        stg.textContent = `@${n.creator} · ${n.category}`;
+        const pill = document.createElement('span');
+        const isDm = Boolean(n.needs_dm || n.status === 'incomplete');
+        pill.className = 'status-pill ' + (isDm ? 'dm' : 'saved');
+        pill.textContent = isDm ? 'Needs DM' : n.media_type;
+        sr.append(stg, pill);
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'card-title';
+        titleEl.textContent = n.title;
+        headText.append(sr, titleEl);
+        top.appendChild(headText);
+        card.appendChild(top);
+
+        const sum = document.createElement('div');
+        sum.className = 'summary-snippet';
+        const badge = document.createElement('span');
+        badge.className = 'spark-badge';
+        badge.textContent = '✦ Summary';
+        sum.append(badge, document.createTextNode(n.summary));
+        card.appendChild(sum);
+
+        const foot = document.createElement('div');
+        foot.className = 'card-foot';
+        const tagsWrap = document.createElement('div');
+        tagsWrap.className = 'tag-row';
+        (n.tags || []).slice(0, 3).forEach((t) => {
+          const tag = document.createElement('span');
+          tag.className = 'mini-tag';
+          tag.textContent = `#${t}`;
+          tagsWrap.appendChild(tag);
+        });
+        const ts = document.createElement('span');
+        ts.className = 'mono-time';
+        ts.textContent = n.shortcode;
+        foot.append(tagsWrap, ts);
+        card.appendChild(foot);
+        listEl.appendChild(card);
+      });
+    }
+
+    function selectNote(shortcode) {
+      const note = state.notes.find((n) => n.shortcode === shortcode);
+      if (!note) return;
+      state.selectedNote = note;
+      renderFeed();
+      renderReader(note);
+      document.getElementById('appFrame').classList.add('mobile-detail-open');
+    }
+
+    function closeMobileDetail() {
+      document.getElementById('appFrame').classList.remove('mobile-detail-open');
+    }
+
+    function renderReader(note) {
+      document.getElementById('readerCatPill').textContent = note.subcategory ? `${note.category} / ${note.subcategory}` : note.category;
+      document.getElementById('readerSourceLink').href = safeUrl(note.source_url);
+
+      const article = document.getElementById('readerArticle');
+      article.replaceChildren();
+
+      const h1 = document.createElement('h1');
+      h1.className = 'reader-title';
+      h1.textContent = note.title;
+      article.appendChild(h1);
+
+      const byline = document.createElement('div');
+      byline.className = 'reader-byline';
+      const creatorSpan = document.createElement('span');
+      creatorSpan.textContent = `@${note.creator}`;
+      const codeSpan = document.createElement('span');
+      codeSpan.className = 'mono-time';
+      codeSpan.textContent = note.shortcode;
+      byline.append(creatorSpan, document.createTextNode('·'), codeSpan);
+      article.appendChild(byline);
+
+      const sumCard = document.createElement('div');
+      sumCard.className = 'reader-summary-card';
+      const badge = document.createElement('span');
+      badge.className = 'spark-badge';
+      badge.textContent = '✦ AI Summary';
+      const p = document.createElement('p');
+      p.textContent = note.summary;
+      sumCard.append(badge, p);
+      article.appendChild(sumCard);
+
+      if (note.poster_url) {
+        const img = document.createElement('img');
+        img.className = 'reader-poster';
+        img.src = note.poster_url;
+        img.alt = note.title;
+        article.appendChild(img);
+      }
+
+      if (note.needs_dm) {
+        const dmBox = document.createElement('div');
+        dmBox.className = 'panel-box';
+        dmBox.style.borderColor = 'rgba(255, 159, 10, 0.38)';
+        const t = document.createElement('strong');
+        t.style.color = 'var(--amber)';
+        t.textContent = `Waiting on DM · Comment "${note.comment_keyword || 'LINK'}"`;
+        const desc = document.createElement('p');
+        desc.style.fontSize = '0.84rem';
+        desc.style.color = 'var(--ink-2)';
+        desc.style.marginTop = '0.4rem';
+        desc.textContent = note.dm_promise ? `Promised resource: ${note.dm_promise}` : 'Paste creator DM link or screenshot in the live app to complete this note.';
+        const demoBtn = document.createElement('button');
+        demoBtn.type = 'button';
+        demoBtn.className = 'btn-coral';
+        demoBtn.style.marginTop = '0.65rem';
+        demoBtn.textContent = 'Simulate DM Merge (Demo)';
+        demoBtn.onclick = () => {
+          note.needs_dm = false;
+          note.status = 'complete';
+          note.resources = note.resources || [];
+          note.resources.push({ kind: 'url', name: 'Merged Creator DM Resource', url: note.source_url });
+          updateCounts();
+          renderFeed();
+          renderDms();
+          renderReader(note);
+          showToast('DM resource merged and note marked complete');
+        };
+        dmBox.append(t, desc, demoBtn);
+        article.appendChild(dmBox);
+      }
+
+      if (note.claims && note.claims.length) {
+        const sec = document.createElement('div');
+        sec.className = 'reader-section';
+        const h3 = document.createElement('h3');
+        h3.textContent = 'Key Takeaways';
+        const ul = document.createElement('ul');
+        ul.className = 'claims-list';
+        note.claims.forEach((c) => {
+          const li = document.createElement('li');
+          li.textContent = c;
+          ul.appendChild(li);
+        });
+        sec.append(h3, ul);
+        article.appendChild(sec);
+      }
+
+      if (note.resources && note.resources.length) {
+        const sec = document.createElement('div');
+        sec.className = 'reader-section';
+        const h3 = document.createElement('h3');
+        h3.textContent = 'Captured Resources';
+        const grid = document.createElement('div');
+        grid.className = 'resource-grid';
+        note.resources.forEach((r) => {
+          const a = document.createElement('a');
+          a.className = 'resource-card';
+          a.href = safeUrl(r.url || note.source_url);
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          const k = document.createElement('span');
+          k.className = 'resource-kind';
+          k.textContent = r.kind || 'link';
+          const n = document.createElement('strong');
+          n.style.fontSize = '0.86rem';
+          n.textContent = r.name || r.url || 'Link';
+          a.append(k, n);
+          grid.appendChild(a);
+        });
+        sec.append(h3, grid);
+        article.appendChild(sec);
+      }
+
+      if (note.caption) {
+        const det = document.createElement('details');
+        det.className = 'disclosure';
+        const sum = document.createElement('summary');
+        sum.textContent = 'Original Instagram Caption';
+        const cp = document.createElement('p');
+        cp.textContent = note.caption;
+        det.append(sum, cp);
+        article.appendChild(det);
+      }
+
+      if (note.transcript) {
+        const det = document.createElement('details');
+        det.className = 'disclosure';
+        const sum = document.createElement('summary');
+        sum.textContent = 'Spoken Transcript (ffmpeg + Gemini/Whisper)';
+        const tp = document.createElement('p');
+        tp.textContent = note.transcript;
+        det.append(sum, tp);
+        article.appendChild(det);
+      }
+    }
+
+    function copyCurrentMarkdown() {
+      const n = state.selectedNote;
+      if (!n) return;
+      const md = `# ${n.title}\n\n- Creator: @${n.creator}\n- Category: ${n.category}\n- Source: ${n.source_url}\n\n## Summary\n${n.summary}\n\n## Key Claims\n${(n.claims || []).map((c) => `- ${c}`).join('\n')}\n`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(md);
+      }
+      showToast('Copied Obsidian Markdown note');
+    }
+
+    function setCaptureMode(mode) {
+      state.captureMode = mode;
+      document.getElementById('modeStackBtn').classList.toggle('active', mode === 'stack');
+      document.getElementById('modeSaveBtn').classList.toggle('active', mode === 'save');
+    }
+
+    function renderStack() {
+      const c = document.getElementById('stackListContainer');
+      c.replaceChildren();
+      if (!state.stackItems.length) {
+        const p = document.createElement('p');
+        p.style.fontSize = '0.8rem';
+        p.style.color = 'var(--ink-3)';
+        p.style.marginTop = '0.55rem';
+        p.textContent = 'Stack processed cleanly.';
+        c.appendChild(p);
+        return;
+      }
+      state.stackItems.forEach((it) => {
+        const row = document.createElement('div');
+        row.className = 'stack-row';
+        const left = document.createElement('div');
+        left.style.minInlineSize = '0';
+        left.style.flex = '1';
+        const u = document.createElement('div');
+        u.className = 'stack-url';
+        u.textContent = it.url;
+        const m = document.createElement('div');
+        m.className = 'mono-time';
+        m.textContent = `${it.status} · via ${it.source}`;
+        left.append(u, m);
+        row.appendChild(left);
+        c.appendChild(row);
+      });
+    }
+
+    function renderDms() {
+      const c = document.getElementById('dmsContainer');
+      c.replaceChildren();
+      const pending = state.notes.filter((n) => n.needs_dm || n.status === 'incomplete');
+      if (!pending.length) {
+        const box = document.createElement('div');
+        box.className = 'panel-box';
+        box.style.color = 'var(--ink-3)';
+        box.textContent = 'All sample DMs resolved.';
+        c.appendChild(box);
+        return;
+      }
+      pending.forEach((item) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'note-card';
+        card.onclick = () => selectNote(item.shortcode);
+        const t = document.createElement('div');
+        t.className = 'card-title';
+        t.textContent = item.title;
+        const sub = document.createElement('div');
+        sub.className = 'summary-snippet';
+        sub.textContent = `Comment "${item.comment_keyword || 'LINK'}" · @${item.creator}`;
+        card.append(t, sub);
+        c.appendChild(card);
+      });
+    }
+
+    function handleDemoStackSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('demoUrlInput').value.trim();
+      if (!val) return;
+      state.stackItems.unshift({ shortcode: 'Demo' + Date.now().toString().slice(-4), url: val, source: 'web_preview', status: 'pending' });
+      updateCounts();
+      renderStack();
+      document.getElementById('pasteDialog').close();
+      openMasterView('stack');
+      showToast('Stacked URL in <1s (preview simulation)');
+    }
+
+    function simulateStackIngest() {
+      if (!state.stackItems.length) {
+        showToast('Stack already ingested');
+        return;
+      }
+      state.stackItems = [];
+      updateCounts();
+      renderStack();
+      showToast('Simulated batch digest complete (ffmpeg + Gemini + Obsidian)');
+    }
+
+    function runPresetAsk(q) {
+      document.getElementById('searchQuery').value = q;
+      executeAsk(q);
+    }
+
+    function handleAskBrain(e) {
+      e.preventDefault();
+      const q = document.getElementById('searchQuery').value.trim();
+      if (q) executeAsk(q);
+    }
+
+    function executeAsk(query) {
+      // Mirrors InstaBrain search_vault() field-weighted retrieval scoring
+      const terms = (query.toLowerCase().match(/\w+/g) || []).filter((w) => w.length > 1);
+      const scored = state.notes.map((n) => {
+        let s = 0;
+        const title = (n.title || '').toLowerCase();
+        const cat = `${n.category || ''} ${n.subcategory || ''}`.toLowerCase();
+        const tags = (n.tags || []).join(' ').toLowerCase();
+        const res = (n.resources || []).map((r) => `${r.name || ''} ${r.url || ''}`).join(' ').toLowerCase();
+        const sum = (n.summary || '').toLowerCase();
+        const claims = (n.claims || []).join(' ').toLowerCase();
+        const creator = (n.creator || '').toLowerCase();
+        terms.forEach((t) => {
+          if (title.includes(t)) s += 15;
+          if (cat.includes(t)) s += 10;
+          if (tags.includes(t)) s += 8;
+          if (res.includes(t)) s += 8;
+          if (sum.includes(t)) s += 5;
+          if (claims.includes(t)) s += 4;
+          if (creator.includes(t)) s += 6;
+        });
+        return { s, n };
+      }).sort((a, b) => b.s - a.s);
+
+      const hits = scored.filter((x) => x.s > 0).slice(0, 4).map((x) => x.n);
+      const top = hits.length ? hits : state.notes.slice(0, 3);
+
+      const ansEl = document.getElementById('aiAnswerContent');
+      ansEl.replaceChildren();
+      const lead = document.createElement('p');
+      lead.style.marginBottom = '0.75rem';
+      lead.textContent = hits.length
+        ? `Synthesized across ${hits.length} matching notes in the curated preview (mirrors InstaBrain's weighted retrieval + Gemini citation flow):`
+        : `No exact keyword overlap in the 16-note preview (highlighting a known limitation noted in Proof of Work §4: lexical scoring misses conceptual synonyms). Showing top relevant notes instead:`;
+      ansEl.appendChild(lead);
+
+      const ul = document.createElement('ul');
+      ul.style.paddingInlineStart = '1.2rem';
+      ul.style.display = 'grid';
+      ul.style.gap = '0.45rem';
+      top.forEach((src) => {
+        const li = document.createElement('li');
+        const firstClaim = (src.claims && src.claims[0]) || src.summary;
+        li.textContent = `${src.title} (@${src.creator}): ${firstClaim}`;
+        ul.appendChild(li);
+      });
+      ansEl.appendChild(ul);
+
+      const grid = document.getElementById('sourcesGrid');
+      grid.replaceChildren();
+      top.forEach((src) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'note-card';
+        card.onclick = () => {
+          document.getElementById('askDialog').close();
+          selectNote(src.shortcode);
+        };
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = src.title;
+        const sub = document.createElement('div');
+        sub.className = 'mono-time';
+        sub.textContent = `${src.category} · @${src.creator}`;
+        card.append(title, sub);
+        grid.appendChild(card);
+      });
+
+      document.getElementById('aiResultBox').style.display = 'block';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+  </script>
+</body>
+</html>

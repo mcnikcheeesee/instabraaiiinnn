@@ -26,6 +26,17 @@ def build_obsidian_uri(vault_path: Path, note_path: Path) -> str:
     return f"obsidian://open?vault={encoded_vault}&file={encoded_file}"
 
 
+def _poster_for_shortcode(vault_path: Path, shortcode: str) -> str | None:
+    att_dir = vault_path / "Attachments" / shortcode
+    if not att_dir.is_dir():
+        return None
+    for ext in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
+        for candidate in sorted(att_dir.iterdir()):
+            if candidate.is_file() and candidate.suffix.lower() == ext and not candidate.name.startswith("."):
+                return f"/api/vault-media/{urllib.parse.quote(shortcode)}/{urllib.parse.quote(candidate.name)}"
+    return None
+
+
 def get_all_notes(vault_path: Path) -> list[dict[str, Any]]:
     """Retrieve all structured notes from the Obsidian vault."""
     notes: list[dict[str, Any]] = []
@@ -47,12 +58,15 @@ def get_all_notes(vault_path: Path) -> list[dict[str, Any]]:
         resources = data.get("resources") or []
         creator = data.get("creator") or ""
         source_url = data.get("source_url") or ""
+        media_type = data.get("media_type") or "reel"
         needs_dm = bool(data.get("needs_dm"))
         comment_keyword = data.get("comment_keyword") or ""
         dm_promise = data.get("dm_promise") or ""
         status = data.get("status") or "complete"
         created = data.get("created") or ""
+        updated = data.get("updated") or created
         uri = build_obsidian_uri(vault_path, path)
+        poster_url = _poster_for_shortcode(vault_path, str(shortcode))
 
         notes.append({
             "shortcode": shortcode,
@@ -68,14 +82,18 @@ def get_all_notes(vault_path: Path) -> list[dict[str, Any]]:
             "resources": resources,
             "creator": creator,
             "source_url": source_url,
+            "media_type": media_type,
             "needs_dm": needs_dm,
             "comment_keyword": comment_keyword,
             "dm_promise": dm_promise,
             "status": status,
             "created": created,
+            "updated": updated,
+            "poster_url": poster_url,
             "obsidian_uri": uri,
         })
 
+    notes.sort(key=lambda item: str(item.get("updated") or item.get("created") or ""), reverse=True)
     return notes
 
 

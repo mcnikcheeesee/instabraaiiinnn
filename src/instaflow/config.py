@@ -9,6 +9,8 @@ from pydantic import BaseModel
 
 _ENV_FIELDS = {
     "GEMINI_API_KEY": "gemini_api_key",
+    "GEMINI_API_KEY_2": "gemini_api_key_2",
+    "GEMINI_API_KEYS": "gemini_api_keys",
     "GROQ_API_KEY": "groq_api_key",
     "OBSIDIAN_VAULT_PATH": "obsidian_vault_path",
     "INSTAFLOW_COOKIES_BROWSER": "cookies_browser",
@@ -21,12 +23,16 @@ _ENV_FIELDS = {
     "INSTAFLOW_MAX_FRAMES": "max_frames",
     "INSTAFLOW_DATABASE": "database_path",
     "INSTAFLOW_CONFIG": "config_path",
+    "INSTAFLOW_INGEST_TOKEN": "ingest_token",
+    "INSTAFLOW_ICLOUD_INBOX": "icloud_inbox_path",
+    "INSTAFLOW_COOKIES_FILE": "cookies_file",
 }
 
 _YAML_FIELDS = {
     "vault_path": "obsidian_vault_path",
     "obsidian_vault_path": "obsidian_vault_path",
     "cookies_browser": "cookies_browser",
+    "cookies_file": "cookies_file",
     "gemini_model": "gemini_model",
     "groq_model": "groq_model",
     "host": "host",
@@ -36,7 +42,11 @@ _YAML_FIELDS = {
     "max_frames": "max_frames",
     "database_path": "database_path",
     "gemini_api_key": "gemini_api_key",
+    "gemini_api_key_2": "gemini_api_key_2",
+    "gemini_api_keys": "gemini_api_keys",
     "groq_api_key": "groq_api_key",
+    "ingest_token": "ingest_token",
+    "icloud_inbox_path": "icloud_inbox_path",
 }
 
 _BOOL_FIELDS = {"delete_download_cache", "discard_video_attachment"}
@@ -45,9 +55,12 @@ _INT_FIELDS = {"port", "max_frames"}
 
 class Settings(BaseModel):
     gemini_api_key: str = ""
+    gemini_api_key_2: str = ""
+    gemini_api_keys: str = ""
     groq_api_key: str = ""
     obsidian_vault_path: str = ""
     cookies_browser: str = "chrome"
+    cookies_file: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
     groq_model: str = "whisper-large-v3-turbo"
     host: str = "0.0.0.0"
@@ -57,6 +70,8 @@ class Settings(BaseModel):
     max_frames: int = 3
     database_path: str = ""
     config_path: str = ""
+    ingest_token: str = ""
+    icloud_inbox_path: str = ""
 
 
 def repo_root() -> Path:
@@ -150,10 +165,16 @@ def load_settings() -> Settings:
         database_path = Path(database).expanduser()
         if not database_path.is_absolute():
             database_path = root / database_path
+    icloud_inbox = settings.icloud_inbox_path.strip()
+    resolved_icloud = str(Path(icloud_inbox).expanduser().resolve()) if icloud_inbox else ""
+    cookies_file = settings.cookies_file.strip()
+    resolved_cookies_file = str(Path(cookies_file).expanduser().resolve()) if cookies_file else ""
     return settings.model_copy(
         update={
             "obsidian_vault_path": str(vault_path.resolve()),
             "database_path": str(database_path.resolve()),
+            "icloud_inbox_path": resolved_icloud,
+            "cookies_file": resolved_cookies_file,
         }
     )
 
@@ -168,3 +189,18 @@ def database_path(settings: Settings) -> Path:
 
 def work_root(settings: Settings) -> Path:
     return database_path(settings).parent / "work"
+
+
+def gemini_keys(settings: Settings) -> list[str]:
+    """Return deduplicated non-empty Gemini API keys in priority order."""
+    raw_items: list[str] = [settings.gemini_api_key, settings.gemini_api_key_2]
+    if settings.gemini_api_keys:
+        raw_items.extend(settings.gemini_api_keys.split(","))
+    seen: set[str] = set()
+    keys: list[str] = []
+    for item in raw_items:
+        cleaned = item.strip()
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            keys.append(cleaned)
+    return keys
